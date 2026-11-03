@@ -10,6 +10,8 @@ export type DifficultySettings = {
   goodThreshold: number
   badThreshold: number
   showGuide: boolean
+  /** Keep dots centered; only randomize angle */
+  centerDots: boolean
 }
 
 export type DifficultyChange = "up" | "down" | "same"
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS: DifficultySettings = {
   goodThreshold: 80,
   badThreshold: 55,
   showGuide: true,
+  centerDots: false,
 }
 
 export function normalizeSettings(
@@ -52,6 +55,7 @@ export function normalizeSettings(
     goodThreshold,
     badThreshold,
     showGuide: Boolean(merged.showGuide),
+    centerDots: Boolean(merged.centerDots),
   }
 }
 

@@ -245,6 +245,19 @@ export function TrainerSidebar({
         </SettingRow>
 
         <div className="flex items-center justify-between gap-3">
+          <Label htmlFor="center-dots" className="text-muted-foreground">
+            Keep dots near center
+          </Label>
+          <Switch
+            id="center-dots"
+            checked={settings.centerDots}
+            onCheckedChange={(checked) =>
+              onSettingsChange({ centerDots: checked })
+            }
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
           <Label htmlFor="show-guide" className="text-muted-foreground">
             Show ideal guide after score
           </Label>

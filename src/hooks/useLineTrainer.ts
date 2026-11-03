@@ -105,7 +105,9 @@ export function useLineTrainer(): LineTrainerApi {
     }
     const side = shortSide(size.width, size.height)
     const px = distancePixels(fraction, side)
-    const next = spawnPoints(size.width, size.height, px)
+    const next = spawnPoints(size.width, size.height, px, {
+      centered: settingsRef.current.centerDots,
+    })
     setPoints(next)
     setAttemptIndex(0)
     setAttempts([])
@@ -159,7 +161,9 @@ export function useLineTrainer(): LineTrainerApi {
 
   const setSettings = useCallback(
     (patch: Partial<DifficultySettings>) => {
-      const next = normalizeSettings({ ...settingsRef.current, ...patch })
+      const prev = settingsRef.current
+      const next = normalizeSettings({ ...prev, ...patch })
+      settingsRef.current = next
       setSettingsState(next)
       let nextDistance = distanceRef.current
       nextDistance = Math.min(
@@ -169,8 +173,13 @@ export function useLineTrainer(): LineTrainerApi {
       setDistanceFraction(nextDistance)
       distanceRef.current = nextDistance
       persist(next, nextDistance)
+
+      if (prev.centerDots !== next.centerDots) {
+        setLastChange(null)
+        spawnRound(nextDistance, canvasSizeRef.current)
+      }
     },
-    [persist]
+    [persist, spawnRound]
   )
 
   const resetProgress = useCallback(() => {

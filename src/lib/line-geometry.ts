@@ -45,16 +45,25 @@ export function meanPerpendicularDeviation(
   return total / stroke.length
 }
 
+export type SpawnOptions = {
+  /** Keep the segment midpoint at canvas center; only randomize angle. */
+  centered?: boolean
+  padding?: number
+}
+
 /**
  * Spawn two points separated by exact `distancePx`, both inside the canvas
- * with padding. Angle and placement are random.
+ * with padding. By default angle and placement are random.
+ * When `centered` is true, the midpoint stays at the canvas center and only
+ * the angle is randomized (dots on a circle whose diameter is the distance).
  */
 export function spawnPoints(
   width: number,
   height: number,
   distancePx: number,
-  padding = 32
+  options: SpawnOptions = {}
 ): LineSegment | null {
+  const padding = options.padding ?? 32
   const usableW = width - padding * 2
   const usableH = height - padding * 2
   if (usableW <= 0 || usableH <= 0) {
@@ -62,9 +71,28 @@ export function spawnPoints(
   }
 
   const maxPossible = Math.hypot(usableW, usableH)
-  const d = Math.min(distancePx, maxPossible * 0.98)
+  let d = Math.min(distancePx, maxPossible * 0.98)
   if (d < 8) {
     return null
+  }
+
+  if (options.centered) {
+    const cx = width / 2
+    const cy = height / 2
+    // Diameter must fit inside padded canvas for every angle
+    const maxCentered = 2 * Math.min(cx - padding, cy - padding, width - padding - cx, height - padding - cy)
+    d = Math.min(d, maxCentered)
+    if (d < 8) {
+      return null
+    }
+    const half = d / 2
+    const angle = Math.random() * Math.PI * 2
+    const dx = Math.cos(angle) * half
+    const dy = Math.sin(angle) * half
+    return {
+      start: { x: cx - dx, y: cy - dy },
+      end: { x: cx + dx, y: cy + dy },
+    }
   }
 
   for (let attempt = 0; attempt < 80; attempt++) {
