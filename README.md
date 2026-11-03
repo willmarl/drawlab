@@ -1,21 +1,26 @@
-# React + TypeScript + Vite + shadcn/ui
+# Drawlab
 
-This is a template for a new Vite project with React, TypeScript, and shadcn/ui.
+Adaptive straight-line drawing trainer. Draw between two dots as straight as you can; do well and the next round gets farther apart.
 
-## Adding components
+**Live site:** [https://willmarl.github.io/drawlab/](https://willmarl.github.io/drawlab/)
 
-To add components to your app, run the following command:
+## Features
+
+- Same two dots for a best-of-N round (default 3 attempts)
+- Score from start accuracy, end accuracy, and straightness
+- Difficulty = distance between dots (adapts from your best score)
+- Sidebar controls for training params
+- Light / dark / system theme
+- Frontend only — settings and difficulty in `localStorage`
+
+## Local development
 
 ```bash
-npx shadcn@latest add button
+pnpm install
+pnpm dev
 ```
 
-This will place the ui components in the `src/components` directory.
-
-## Using components
-
-To use the components in your app, import them as follows:
-
-```tsx
-import { Button } from "@/components/ui/button"
+```bash
+pnpm build
+pnpm preview
 ```

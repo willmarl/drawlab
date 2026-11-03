@@ -39,6 +39,13 @@
     --sidebar-accent-foreground: oklch(0.214 0.009 43.1);
     --sidebar-border: oklch(0.922 0.005 34.3);
     --sidebar-ring: oklch(0.714 0.014 41.2);
+    --canvas: oklch(0.97 0.004 80);
+    --ink: oklch(0.22 0.01 50);
+    --ink-muted: oklch(0.22 0.01 50 / 25%);
+    --accent-dot: oklch(0.65 0.19 40);
+    --guide: oklch(0.65 0.19 40 / 55%);
+    --grid-line: oklch(0.22 0.01 50 / 6%);
+    --label-muted: oklch(0.55 0.02 50);
 }
 
 .dark {
@@ -73,6 +80,13 @@
     --sidebar-accent-foreground: oklch(0.986 0.002 67.8);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.547 0.021 43.1);
+    --canvas: oklch(0.18 0.008 50);
+    --ink: oklch(0.95 0.01 80);
+    --ink-muted: oklch(0.95 0.01 80 / 22%);
+    --accent-dot: oklch(0.72 0.17 45);
+    --guide: oklch(0.72 0.17 45 / 55%);
+    --grid-line: oklch(0.95 0.01 80 / 6%);
+    --label-muted: oklch(0.7 0.02 50);
 }
 
 @theme inline {
@@ -116,6 +130,13 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+    --color-canvas: var(--canvas);
+    --color-ink: var(--ink);
+    --color-ink-muted: var(--ink-muted);
+    --color-accent-dot: var(--accent-dot);
+    --color-guide: var(--guide);
+    --color-grid: var(--grid-line);
+    --color-label: var(--label-muted);
 }
 
 @layer base {
