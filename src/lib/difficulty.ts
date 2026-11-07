@@ -25,7 +25,7 @@ export const DEFAULT_SETTINGS: DifficultySettings = {
   goodThreshold: 80,
   badThreshold: 55,
   showGuide: true,
-  centerDots: false,
+  centerDots: true,
 }
 
 export function normalizeSettings(
