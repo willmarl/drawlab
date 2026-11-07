@@ -1,17 +1,22 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 
 import { useTheme } from "@/components/theme-provider"
-import type { AttemptRecord } from "@/hooks/useLineTrainer"
-import type { LineSegment, Point } from "@/lib/line-geometry"
-import type { ScoreBreakdown } from "@/lib/scoring"
+import { type Quad } from "@/exercises/uneven-square/geometry"
+import type {
+  EdgeAttempt,
+  QuadScore,
+} from "@/exercises/uneven-square/scoring"
+import type { RoundAttempt } from "@/exercises/uneven-square/useUnevenSquareTrainer"
+import type { Point } from "@/lib/line-geometry"
 import { cn } from "cn"
 
-type DrawingCanvasProps = {
-  points: LineSegment | null
+type UnevenSquareCanvasProps = {
+  quad: Quad | null
   liveStroke: Point[]
   isDrawing: boolean
-  attempts: AttemptRecord[]
-  lastScore: ScoreBreakdown | null
+  currentEdges: EdgeAttempt[]
+  attempts: RoundAttempt[]
+  lastScore: QuadScore | null
   showGuide: boolean
   attemptIndex: number
   attemptsPerRound: number
@@ -33,10 +38,11 @@ function cssVar(name: string, fallback: string): string {
   return value || fallback
 }
 
-export function DrawingCanvas({
-  points,
+export function UnevenSquareCanvas({
+  quad,
   liveStroke,
   isDrawing,
+  currentEdges,
   attempts,
   lastScore,
   showGuide,
@@ -48,18 +54,24 @@ export function DrawingCanvas({
   onPointerMove,
   onPointerUp,
   className,
-}: DrawingCanvasProps) {
+}: UnevenSquareCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawingRef = useRef(false)
+  const onResizeRef = useRef(onResize)
   const { theme } = useTheme()
-  const [resolvedTheme, setResolvedTheme] = useState(
-    () =>
-      typeof document !== "undefined" &&
-      document.documentElement.classList.contains("dark")
-        ? "dark"
-        : "light"
+  const [resolvedTheme, setResolvedTheme] = useState(() =>
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark")
+      ? "dark"
+      : "light"
   )
+  const [surfaceVersion, setSurfaceVersion] = useState(0)
+  const surfaceRef = useRef({ width: 0, height: 0, dpr: 0 })
+
+  useEffect(() => {
+    onResizeRef.current = onResize
+  })
 
   useEffect(() => {
     const syncTheme = () => {
@@ -75,14 +87,6 @@ export function DrawingCanvas({
     })
     return () => observer.disconnect()
   }, [theme])
-  const onResizeRef = useRef(onResize)
-
-  useEffect(() => {
-    onResizeRef.current = onResize
-  })
-
-  const [surfaceVersion, setSurfaceVersion] = useState(0)
-  const surfaceRef = useRef({ width: 0, height: 0, dpr: 0 })
 
   useEffect(() => {
     const el = containerRef.current
@@ -103,11 +107,7 @@ export function DrawingCanvas({
       }
 
       const prev = surfaceRef.current
-      if (
-        prev.width === width &&
-        prev.height === height &&
-        prev.dpr === dpr
-      ) {
+      if (prev.width === width && prev.height === height && prev.dpr === dpr) {
         return
       }
 
@@ -152,7 +152,6 @@ export function DrawingCanvas({
     ctx.fillStyle = bg
     ctx.fillRect(0, 0, width, height)
 
-    // subtle grid
     ctx.strokeStyle = grid
     ctx.lineWidth = 1
     const step = 40
@@ -183,41 +182,40 @@ export function DrawingCanvas({
       ctx.stroke()
     }
 
-    for (let i = 0; i < attempts.length; i++) {
-      const attempt = attempts[i]!
-      const isLatest = i === attempts.length - 1 && liveStroke.length === 0
-      drawStroke(
-        attempt.stroke,
-        isLatest ? strokeColor : mutedStroke,
-        isLatest ? 2.5 : 1.5
-      )
+    // Faint previous attempt strokes
+    const prev = attempts[attempts.length - 1]
+    if (prev && currentEdges.length === 0 && !liveStroke.length) {
+      for (const edge of prev.edges) {
+        drawStroke(edge.stroke, mutedStroke, 1.5)
+      }
+    }
+
+    for (const edge of currentEdges) {
+      drawStroke(edge.stroke, strokeColor, 2.5)
     }
 
     if (liveStroke.length) {
       drawStroke(liveStroke, strokeColor, 2.5)
     }
 
-    if (showGuide && lastScore && points) {
-      const ideal = lastScore.oriented
+    if (showGuide && lastScore && quad && currentEdges.length === 0) {
       ctx.setLineDash([6, 6])
       ctx.strokeStyle = guide
       ctx.lineWidth = 1.5
-      ctx.beginPath()
-      ctx.moveTo(ideal.start.x, ideal.start.y)
-      ctx.lineTo(ideal.end.x, ideal.end.y)
-      ctx.stroke()
+      for (const edge of lastScore.edges) {
+        ctx.beginPath()
+        ctx.moveTo(edge.oriented.start.x, edge.oriented.start.y)
+        ctx.lineTo(edge.oriented.end.x, edge.oriented.end.y)
+        ctx.stroke()
+      }
       ctx.setLineDash([])
     }
 
-    if (points) {
-      const drawDot = (
-        p: Point,
-        filled: boolean,
-        label: string
-      ) => {
+    if (quad) {
+      quad.corners.forEach((p, i) => {
         ctx.beginPath()
         ctx.arc(p.x, p.y, 7, 0, Math.PI * 2)
-        if (filled) {
+        if (i === 0) {
           ctx.fillStyle = accent
           ctx.fill()
         } else {
@@ -230,12 +228,20 @@ export function DrawingCanvas({
         ctx.fillStyle = cssVar("--label-muted", "#78716c")
         ctx.font = "600 12px Geist Variable, sans-serif"
         ctx.textAlign = "center"
-        ctx.fillText(label, p.x, p.y - 14)
-      }
-      drawDot(points.start, true, "1")
-      drawDot(points.end, false, "2")
+        ctx.fillText(String(i + 1), p.x, p.y - 14)
+      })
     }
-  }, [points, liveStroke, attempts, lastScore, showGuide, isDrawing, surfaceVersion, resolvedTheme])
+  }, [
+    quad,
+    liveStroke,
+    currentEdges,
+    attempts,
+    lastScore,
+    showGuide,
+    isDrawing,
+    surfaceVersion,
+    resolvedTheme,
+  ])
 
   const toLocal = (event: ReactPointerEvent<HTMLCanvasElement>): Point => {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -244,6 +250,8 @@ export function DrawingCanvas({
       y: event.clientY - rect.top,
     }
   }
+
+  const sidesDone = currentEdges.length
 
   return (
     <div
@@ -292,14 +300,14 @@ export function DrawingCanvas({
           <span className="font-medium tabular-nums">
             {Math.min(attemptIndex + 1, attemptsPerRound)} / {attemptsPerRound}
           </span>
+          <span className="ml-2 text-muted-foreground">
+            Side {Math.min(sidesDone + 1, 4)} / 4
+          </span>
         </div>
-        {lastScore ? (
+        {lastScore && sidesDone === 0 ? (
           <div className="rounded-none border border-border/70 bg-background/85 px-2.5 py-1.5 backdrop-blur-sm">
             <span className="font-medium tabular-nums">{lastScore.total}</span>
             <span className="text-muted-foreground"> / 100</span>
-            <span className="ml-2 text-muted-foreground">
-              S {lastScore.start} · E {lastScore.end} · ↔ {lastScore.straightness}
-            </span>
           </div>
         ) : null}
       </div>
@@ -308,15 +316,15 @@ export function DrawingCanvas({
         <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
           <div className="rounded-none border border-border bg-background/90 px-3 py-1.5 text-xs font-medium backdrop-blur-sm">
             {lastChange === "up"
-              ? "Distance ↑ — harder next round"
+              ? "Size ↑ — harder next round"
               : lastChange === "down"
-                ? "Distance ↓ — easier next round"
-                : "Distance held"}
+                ? "Size ↓ — easier next round"
+                : "Size held"}
           </div>
         </div>
       ) : null}
 
-      {!points ? (
+      {!quad ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
           Preparing canvas…
         </div>

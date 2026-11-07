@@ -1,0 +1,61 @@
+import { AppShell } from "@/app/AppShell"
+import { DrawingCanvas } from "@/exercises/line/DrawingCanvas"
+import { LineSidebarPanel } from "@/exercises/line/LineSidebarPanel"
+import { useLineTrainer } from "@/exercises/line/useLineTrainer"
+import type { ExerciseId } from "@/exercises/types"
+
+type LineExerciseProps = {
+  activeId: ExerciseId
+  onSelectExercise: (id: ExerciseId) => void
+}
+
+export function LineExercise({
+  activeId,
+  onSelectExercise,
+}: LineExerciseProps) {
+  const trainer = useLineTrainer()
+
+  const mobileStatus = `Distance ${Math.round(trainer.distanceFraction * 100)}% · attempt ${Math.min(
+    trainer.attemptIndex + 1,
+    trainer.settings.attemptsPerRound
+  )}/${trainer.settings.attemptsPerRound}`
+
+  return (
+    <AppShell
+      activeId={activeId}
+      onSelectExercise={onSelectExercise}
+      mobileStatus={mobileStatus}
+      onNewPoints={trainer.newPoints}
+      sidebarPanel={
+        <LineSidebarPanel
+          settings={trainer.settings}
+          distanceFraction={trainer.distanceFraction}
+          attemptIndex={trainer.attemptIndex}
+          bestScore={trainer.bestScore}
+          lastScore={trainer.lastScore}
+          lastChange={trainer.lastChange}
+          onSettingsChange={trainer.setSettings}
+          onNewPoints={trainer.newPoints}
+          onResetProgress={trainer.resetProgress}
+        />
+      }
+    >
+      <DrawingCanvas
+        points={trainer.points}
+        liveStroke={trainer.liveStroke}
+        isDrawing={trainer.isDrawing}
+        attempts={trainer.attempts}
+        lastScore={trainer.lastScore}
+        showGuide={trainer.showGuide}
+        attemptIndex={trainer.attemptIndex}
+        attemptsPerRound={trainer.settings.attemptsPerRound}
+        lastChange={trainer.lastChange}
+        onResize={trainer.setCanvasSize}
+        onPointerDown={trainer.beginStroke}
+        onPointerMove={trainer.extendStroke}
+        onPointerUp={trainer.endStroke}
+        className="border-0 md:m-3 md:rounded-none md:border md:border-border"
+      />
+    </AppShell>
+  )
+}

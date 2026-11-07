@@ -2,13 +2,12 @@ import {
   DEFAULT_SETTINGS,
   normalizeSettings,
   type DifficultySettings,
-} from "./difficulty"
+} from "@/lib/difficulty"
 
-const STORAGE_KEY = "drawlab.line-trainer.v1"
+const STORAGE_KEY = "drawlab.uneven-square.v1"
 
 export type PersistedTrainerState = {
   settings: DifficultySettings
-  /** Current difficulty as fraction of short side */
   distanceFraction: number
 }
 
@@ -52,7 +51,7 @@ export function saveTrainerState(state: PersistedTrainerState): void {
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
   } catch {
-    // ignore quota / private mode errors
+    // ignore
   }
 }
 

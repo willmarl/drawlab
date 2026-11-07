@@ -1,43 +1,51 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import {
+  spawnUnevenQuad,
+  quadEdges,
+  type Quad,
+} from "@/exercises/uneven-square/geometry"
+import {
+  matchStrokeToEdge,
+  scoreEdgeStroke,
+  scoreQuadAttempt,
+  type EdgeAttempt,
+  type QuadScore,
+} from "@/exercises/uneven-square/scoring"
+import {
+  clearTrainerProgress,
+  loadTrainerState,
+  saveTrainerState,
+} from "@/exercises/uneven-square/storage"
+import {
   adaptDistance,
   distancePixels,
   normalizeSettings,
   type DifficultyChange,
   type DifficultySettings,
 } from "@/lib/difficulty"
-import {
-  shortSide,
-  spawnPoints,
-  type LineSegment,
-  type Point,
-} from "@/lib/line-geometry"
-import { scoreStroke, type ScoreBreakdown } from "@/lib/scoring"
-import {
-  clearTrainerProgress,
-  loadTrainerState,
-  saveTrainerState,
-} from "@/lib/storage"
-
-export type AttemptRecord = {
-  stroke: Point[]
-  score: ScoreBreakdown
-}
+import { shortSide, type Point } from "@/lib/line-geometry"
 
 export type CanvasSize = { width: number; height: number }
 
-export type LineTrainerApi = {
+export type RoundAttempt = {
+  edges: EdgeAttempt[]
+  score: QuadScore
+}
+
+export type UnevenSquareTrainerApi = {
   settings: DifficultySettings
   distanceFraction: number
-  points: LineSegment | null
+  quad: Quad | null
   attemptIndex: number
-  attempts: AttemptRecord[]
+  /** Completed sides in the current attempt */
+  currentEdges: EdgeAttempt[]
+  attempts: RoundAttempt[]
   bestScore: number | null
   lastChange: DifficultyChange | null
   isDrawing: boolean
   liveStroke: Point[]
-  lastScore: ScoreBreakdown | null
+  lastScore: QuadScore | null
   showGuide: boolean
   setSettings: (patch: Partial<DifficultySettings>) => void
   resetProgress: () => void
@@ -48,7 +56,7 @@ export type LineTrainerApi = {
   endStroke: () => void
 }
 
-export function useLineTrainer(): LineTrainerApi {
+export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
   const initial = useMemo(() => loadTrainerState(), [])
   const [settings, setSettingsState] = useState<DifficultySettings>(
     initial.settings
@@ -60,19 +68,21 @@ export function useLineTrainer(): LineTrainerApi {
     width: 0,
     height: 0,
   })
-  const [points, setPoints] = useState<LineSegment | null>(null)
+  const [quad, setQuad] = useState<Quad | null>(null)
   const [attemptIndex, setAttemptIndex] = useState(0)
-  const [attempts, setAttempts] = useState<AttemptRecord[]>([])
+  const [currentEdges, setCurrentEdges] = useState<EdgeAttempt[]>([])
+  const [attempts, setAttempts] = useState<RoundAttempt[]>([])
   const [bestScore, setBestScore] = useState<number | null>(null)
   const [lastChange, setLastChange] = useState<DifficultyChange | null>(null)
   const [isDrawing, setIsDrawing] = useState(false)
   const [liveStroke, setLiveStroke] = useState<Point[]>([])
-  const [lastScore, setLastScore] = useState<ScoreBreakdown | null>(null)
+  const [lastScore, setLastScore] = useState<QuadScore | null>(null)
 
   const settingsRef = useRef(settings)
   const distanceRef = useRef(distanceFraction)
-  const pointsRef = useRef(points)
+  const quadRef = useRef(quad)
   const attemptIndexRef = useRef(attemptIndex)
+  const currentEdgesRef = useRef(currentEdges)
   const attemptsRef = useRef(attempts)
   const canvasSizeRef = useRef(canvasSize)
   const strokeRef = useRef<Point[]>([])
@@ -82,8 +92,9 @@ export function useLineTrainer(): LineTrainerApi {
   useEffect(() => {
     settingsRef.current = settings
     distanceRef.current = distanceFraction
-    pointsRef.current = points
+    quadRef.current = quad
     attemptIndexRef.current = attemptIndex
+    currentEdgesRef.current = currentEdges
     attemptsRef.current = attempts
     canvasSizeRef.current = canvasSize
   })
@@ -100,16 +111,17 @@ export function useLineTrainer(): LineTrainerApi {
 
   const spawnRound = useCallback((fraction: number, size: CanvasSize) => {
     if (size.width < 40 || size.height < 40) {
-      setPoints(null)
+      setQuad(null)
       return
     }
     const side = shortSide(size.width, size.height)
     const px = distancePixels(fraction, side)
-    const next = spawnPoints(size.width, size.height, px, {
+    const next = spawnUnevenQuad(size.width, size.height, px, {
       centered: settingsRef.current.centerDots,
     })
-    setPoints(next)
+    setQuad(next)
     setAttemptIndex(0)
+    setCurrentEdges([])
     setAttempts([])
     setBestScore(null)
     setLastScore(null)
@@ -125,7 +137,6 @@ export function useLineTrainer(): LineTrainerApi {
       if (prev.width === size.width && prev.height === size.height) {
         return
       }
-
       canvasSizeRef.current = size
       setCanvasSizeState(size)
 
@@ -134,23 +145,20 @@ export function useLineTrainer(): LineTrainerApi {
         size.width >= 40 &&
         size.height >= 40
 
-      if (becameReady && !pointsRef.current) {
+      if (becameReady && !quadRef.current) {
         spawnRound(distanceRef.current, size)
         return
       }
 
-      if (pointsRef.current && size.width >= 40 && size.height >= 40) {
+      if (quadRef.current && size.width >= 40 && size.height >= 40) {
         const pad = 8
-        const { start, end } = pointsRef.current
-        const out =
-          start.x < pad ||
-          start.y < pad ||
-          end.x < pad ||
-          end.y < pad ||
-          start.x > size.width - pad ||
-          start.y > size.height - pad ||
-          end.x > size.width - pad ||
-          end.y > size.height - pad
+        const out = quadRef.current.corners.some(
+          (p) =>
+            p.x < pad ||
+            p.y < pad ||
+            p.x > size.width - pad ||
+            p.y > size.height - pad
+        )
         if (out) {
           spawnRound(distanceRef.current, size)
         }
@@ -184,6 +192,7 @@ export function useLineTrainer(): LineTrainerApi {
 
   const resetProgress = useCallback(() => {
     const cleared = clearTrainerProgress(settingsRef.current)
+    settingsRef.current = cleared.settings
     setSettingsState(cleared.settings)
     setDistanceFraction(cleared.distanceFraction)
     distanceRef.current = cleared.distanceFraction
@@ -197,7 +206,7 @@ export function useLineTrainer(): LineTrainerApi {
   }, [spawnRound])
 
   const beginStroke = useCallback((point: Point) => {
-    if (!pointsRef.current) {
+    if (!quadRef.current) {
       return
     }
     if (attemptIndexRef.current >= settingsRef.current.attemptsPerRound) {
@@ -206,11 +215,13 @@ export function useLineTrainer(): LineTrainerApi {
     if (advancingRef.current) {
       return
     }
+    if (currentEdgesRef.current.length >= 4) {
+      return
+    }
     drawingActiveRef.current = true
     strokeRef.current = [point]
     setIsDrawing(true)
     setLiveStroke([point])
-    setLastScore(null)
   }, [])
 
   const extendStroke = useCallback((point: Point) => {
@@ -237,18 +248,25 @@ export function useLineTrainer(): LineTrainerApi {
       return
     }
     drawingActiveRef.current = false
+    setIsDrawing(false)
 
-    if (!pointsRef.current) {
-      setIsDrawing(false)
+    const q = quadRef.current
+    if (!q) {
       strokeRef.current = []
       setLiveStroke([])
       return
     }
 
     const stroke = strokeRef.current
-    setIsDrawing(false)
-
     if (stroke.length < 2) {
+      strokeRef.current = []
+      setLiveStroke([])
+      return
+    }
+
+    const used = new Set(currentEdgesRef.current.map((e) => e.edgeIndex))
+    const edgeIndex = matchStrokeToEdge(stroke, q, used)
+    if (edgeIndex < 0) {
       strokeRef.current = []
       setLiveStroke([])
       return
@@ -256,18 +274,37 @@ export function useLineTrainer(): LineTrainerApi {
 
     const size = canvasSizeRef.current
     const side = shortSide(size.width, size.height)
-    const score = scoreStroke(stroke, pointsRef.current, side)
-    const record: AttemptRecord = { stroke, score }
+    const edges = quadEdges(q)
+    const score = scoreEdgeStroke(stroke, edges[edgeIndex]!, side)
+    const edgeAttempt: EdgeAttempt = { edgeIndex, stroke, score }
+    const nextEdges = [...currentEdgesRef.current, edgeAttempt]
 
+    setCurrentEdges(nextEdges)
+    currentEdgesRef.current = nextEdges
+    strokeRef.current = []
+    setLiveStroke([])
+
+    if (nextEdges.length < 4) {
+      return
+    }
+
+    // Attempt complete
+    const quadScore = scoreQuadAttempt(nextEdges)
+    const record: RoundAttempt = { edges: nextEdges, score: quadScore }
     const nextAttempts = [...attemptsRef.current, record]
     const nextIndex = attemptIndexRef.current + 1
     const roundBest = Math.max(...nextAttempts.map((a) => a.score.total))
 
     setAttempts(nextAttempts)
+    attemptsRef.current = nextAttempts
     setAttemptIndex(nextIndex)
+    attemptIndexRef.current = nextIndex
     setBestScore(roundBest)
-    setLastScore(score)
-    setLiveStroke(stroke)
+    setLastScore(quadScore)
+
+    // Prepare for next attempt on same dots (or advance difficulty)
+    setCurrentEdges([])
+    currentEdgesRef.current = []
 
     if (nextIndex >= settingsRef.current.attemptsPerRound) {
       advancingRef.current = true
@@ -295,8 +332,9 @@ export function useLineTrainer(): LineTrainerApi {
   return {
     settings,
     distanceFraction,
-    points,
+    quad,
     attemptIndex,
+    currentEdges,
     attempts,
     bestScore,
     lastChange,

@@ -1,17 +1,22 @@
 # Drawlab
 
-Adaptive straight-line drawing trainer. Draw between two dots as straight as you can; do well and the next round gets farther apart.
+Adaptive drawing trainers. Practice fundamentals with scored freehand drills; difficulty adjusts from your best attempt.
 
 **Live site:** [https://willmarl.github.io/drawlab/](https://willmarl.github.io/drawlab/)
 
+## Exercises
+
+| # | Exercise | Link |
+| --- | --- | --- |
+| 01 | Straight line | [/#line](https://willmarl.github.io/drawlab/#line) |
+| 02 | Uneven square | [/#uneven-square](https://willmarl.github.io/drawlab/#uneven-square) |
+
 ## Features
 
-- Same two dots for a best-of-N round (default 3 attempts)
-- Score from start accuracy, end accuracy, and straightness
-- Difficulty = distance between dots (adapts from your best score)
-- Sidebar controls for training params
+- Sidebar exercise switcher (hash deep-links)
+- Best-of-N attempts on the same dots; score adapts difficulty
 - Light / dark / system theme
-- Frontend only — settings and difficulty in `localStorage`
+- Frontend only — settings in `localStorage`
 
 ## Local development
 
