@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 
+import { SmudgeFlash } from "@/components/exercise/SmudgeFlash"
 import { useTheme } from "@/components/theme-provider"
 import type { AttemptRecord } from "@/exercises/line/useLineTrainer"
 import type { LineSegment, Point } from "@/lib/line-geometry"
@@ -16,6 +17,7 @@ type DrawingCanvasProps = {
   attemptIndex: number
   attemptsPerRound: number
   lastChange: "up" | "down" | "same" | null
+  smudgeNotice: boolean
   onResize: (size: { width: number; height: number }) => void
   onPointerDown: (point: Point) => void
   onPointerMove: (point: Point) => void
@@ -43,6 +45,7 @@ export function DrawingCanvas({
   attemptIndex,
   attemptsPerRound,
   lastChange,
+  smudgeNotice,
   onResize,
   onPointerDown,
   onPointerMove,
@@ -315,6 +318,8 @@ export function DrawingCanvas({
           </div>
         </div>
       ) : null}
+
+      <SmudgeFlash visible={smudgeNotice} />
 
       {!points ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">

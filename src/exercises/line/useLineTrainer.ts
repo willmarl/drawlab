@@ -8,12 +8,14 @@ import {
   type DifficultySettings,
 } from "@/lib/difficulty"
 import {
+  distance,
   shortSide,
   spawnPoints,
   type LineSegment,
   type Point,
 } from "@/lib/line-geometry"
 import { scoreStroke, type ScoreBreakdown } from "@/lib/scoring"
+import { isMeaningfulStroke } from "@/lib/stroke-validity"
 import {
   clearTrainerProgress,
   loadTrainerState,
@@ -38,6 +40,7 @@ export type LineTrainerApi = {
   isDrawing: boolean
   liveStroke: Point[]
   lastScore: ScoreBreakdown | null
+  smudgeNotice: boolean
   showGuide: boolean
   setSettings: (patch: Partial<DifficultySettings>) => void
   resetProgress: () => void
@@ -68,6 +71,7 @@ export function useLineTrainer(): LineTrainerApi {
   const [isDrawing, setIsDrawing] = useState(false)
   const [liveStroke, setLiveStroke] = useState<Point[]>([])
   const [lastScore, setLastScore] = useState<ScoreBreakdown | null>(null)
+  const [smudgeNotice, setSmudgeNotice] = useState(false)
 
   const settingsRef = useRef(settings)
   const distanceRef = useRef(distanceFraction)
@@ -78,6 +82,7 @@ export function useLineTrainer(): LineTrainerApi {
   const strokeRef = useRef<Point[]>([])
   const drawingActiveRef = useRef(false)
   const advancingRef = useRef(false)
+  const smudgeTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     settingsRef.current = settings
@@ -97,6 +102,17 @@ export function useLineTrainer(): LineTrainerApi {
     },
     []
   )
+
+  const flashSmudge = useCallback(() => {
+    setSmudgeNotice(true)
+    if (smudgeTimerRef.current !== null) {
+      window.clearTimeout(smudgeTimerRef.current)
+    }
+    smudgeTimerRef.current = window.setTimeout(() => {
+      setSmudgeNotice(false)
+      smudgeTimerRef.current = null
+    }, 300)
+  }, [])
 
   const spawnRound = useCallback((fraction: number, size: CanvasSize) => {
     if (size.width < 40 || size.height < 40) {
@@ -251,11 +267,20 @@ export function useLineTrainer(): LineTrainerApi {
     if (stroke.length < 2) {
       strokeRef.current = []
       setLiveStroke([])
+      flashSmudge()
       return
     }
 
     const size = canvasSizeRef.current
     const side = shortSide(size.width, size.height)
+    const idealLength = distance(pointsRef.current.start, pointsRef.current.end)
+    if (!isMeaningfulStroke(stroke, idealLength, side)) {
+      strokeRef.current = []
+      setLiveStroke([])
+      flashSmudge()
+      return
+    }
+
     const score = scoreStroke(stroke, pointsRef.current, side)
     const record: AttemptRecord = { stroke, score }
 
@@ -286,7 +311,15 @@ export function useLineTrainer(): LineTrainerApi {
         advancingRef.current = false
       }, 900)
     }
-  }, [persist, spawnRound])
+  }, [flashSmudge, persist, spawnRound])
+
+  useEffect(() => {
+    return () => {
+      if (smudgeTimerRef.current !== null) {
+        window.clearTimeout(smudgeTimerRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     persist(settings, distanceFraction)
@@ -303,6 +336,7 @@ export function useLineTrainer(): LineTrainerApi {
     isDrawing,
     liveStroke,
     lastScore,
+    smudgeNotice,
     showGuide: settings.showGuide,
     setSettings,
     resetProgress,

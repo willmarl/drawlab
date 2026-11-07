@@ -25,6 +25,7 @@ import {
   type DifficultySettings,
 } from "@/lib/difficulty"
 import { shortSide, type Point } from "@/lib/line-geometry"
+import { isMeaningfulStroke } from "@/lib/stroke-validity"
 
 export type CanvasSize = { width: number; height: number }
 
@@ -46,6 +47,7 @@ export type UnevenSquareTrainerApi = {
   isDrawing: boolean
   liveStroke: Point[]
   lastScore: QuadScore | null
+  smudgeNotice: boolean
   showGuide: boolean
   setSettings: (patch: Partial<DifficultySettings>) => void
   resetProgress: () => void
@@ -77,6 +79,7 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
   const [isDrawing, setIsDrawing] = useState(false)
   const [liveStroke, setLiveStroke] = useState<Point[]>([])
   const [lastScore, setLastScore] = useState<QuadScore | null>(null)
+  const [smudgeNotice, setSmudgeNotice] = useState(false)
 
   const settingsRef = useRef(settings)
   const distanceRef = useRef(distanceFraction)
@@ -88,6 +91,7 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
   const strokeRef = useRef<Point[]>([])
   const drawingActiveRef = useRef(false)
   const advancingRef = useRef(false)
+  const smudgeTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     settingsRef.current = settings
@@ -108,6 +112,17 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
     },
     []
   )
+
+  const flashSmudge = useCallback(() => {
+    setSmudgeNotice(true)
+    if (smudgeTimerRef.current !== null) {
+      window.clearTimeout(smudgeTimerRef.current)
+    }
+    smudgeTimerRef.current = window.setTimeout(() => {
+      setSmudgeNotice(false)
+      smudgeTimerRef.current = null
+    }, 900)
+  }, [])
 
   const spawnRound = useCallback((fraction: number, size: CanvasSize) => {
     if (size.width < 40 || size.height < 40) {
@@ -261,6 +276,17 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
     if (stroke.length < 2) {
       strokeRef.current = []
       setLiveStroke([])
+      flashSmudge()
+      return
+    }
+
+    const size = canvasSizeRef.current
+    const side = shortSide(size.width, size.height)
+    const idealLength = distancePixels(distanceRef.current, side)
+    if (!isMeaningfulStroke(stroke, idealLength, side)) {
+      strokeRef.current = []
+      setLiveStroke([])
+      flashSmudge()
       return
     }
 
@@ -272,8 +298,6 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
       return
     }
 
-    const size = canvasSizeRef.current
-    const side = shortSide(size.width, size.height)
     const edges = quadEdges(q)
     const score = scoreEdgeStroke(stroke, edges[edgeIndex]!, side)
     const edgeAttempt: EdgeAttempt = { edgeIndex, stroke, score }
@@ -323,7 +347,15 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
         advancingRef.current = false
       }, 900)
     }
-  }, [persist, spawnRound])
+  }, [flashSmudge, persist, spawnRound])
+
+  useEffect(() => {
+    return () => {
+      if (smudgeTimerRef.current !== null) {
+        window.clearTimeout(smudgeTimerRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     persist(settings, distanceFraction)
@@ -341,6 +373,7 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
     isDrawing,
     liveStroke,
     lastScore,
+    smudgeNotice,
     showGuide: settings.showGuide,
     setSettings,
     resetProgress,

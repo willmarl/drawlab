@@ -50,6 +50,7 @@ export function LineExercise({
         attemptIndex={trainer.attemptIndex}
         attemptsPerRound={trainer.settings.attemptsPerRound}
         lastChange={trainer.lastChange}
+        smudgeNotice={trainer.smudgeNotice}
         onResize={trainer.setCanvasSize}
         onPointerDown={trainer.beginStroke}
         onPointerMove={trainer.extendStroke}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 
+import { SmudgeFlash } from "@/components/exercise/SmudgeFlash"
 import { useTheme } from "@/components/theme-provider"
 import { type Quad } from "@/exercises/uneven-square/geometry"
 import type {
@@ -21,6 +22,7 @@ type UnevenSquareCanvasProps = {
   attemptIndex: number
   attemptsPerRound: number
   lastChange: "up" | "down" | "same" | null
+  smudgeNotice: boolean
   onResize: (size: { width: number; height: number }) => void
   onPointerDown: (point: Point) => void
   onPointerMove: (point: Point) => void
@@ -49,6 +51,7 @@ export function UnevenSquareCanvas({
   attemptIndex,
   attemptsPerRound,
   lastChange,
+  smudgeNotice,
   onResize,
   onPointerDown,
   onPointerMove,
@@ -323,6 +326,8 @@ export function UnevenSquareCanvas({
           </div>
         </div>
       ) : null}
+
+      <SmudgeFlash visible={smudgeNotice} />
 
       {!quad ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
