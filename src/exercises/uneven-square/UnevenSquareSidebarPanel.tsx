@@ -6,7 +6,9 @@ import type { DifficultyChange, DifficultySettings } from "@/lib/difficulty"
 
 type UnevenSquareSidebarPanelProps = {
   settings: DifficultySettings
+  elo: number
   distanceFraction: number
+  lastEloDelta: number | null
   attemptIndex: number
   sidesDone: number
   bestScore: number | null
@@ -17,9 +19,18 @@ type UnevenSquareSidebarPanelProps = {
   onResetProgress: () => void
 }
 
+function formatDelta(delta: number | null): string {
+  if (delta == null || delta === 0) {
+    return ""
+  }
+  return delta > 0 ? ` (+${delta})` : ` (${delta})`
+}
+
 export function UnevenSquareSidebarPanel({
   settings,
+  elo,
   distanceFraction,
+  lastEloDelta,
   attemptIndex,
   sidesDone,
   bestScore,
@@ -33,8 +44,19 @@ export function UnevenSquareSidebarPanel({
     <>
       <div className="rounded-none border border-sidebar-border bg-background/40 p-3 text-xs">
         <div className="flex justify-between gap-2">
-          <span className="text-muted-foreground">Size</span>
-          <span className="font-mono tabular-nums">{pct(distanceFraction)}</span>
+          <span className="text-muted-foreground">Elo</span>
+          <span className="font-mono text-sm font-semibold tabular-nums">
+            {elo}
+            <span className="text-muted-foreground font-normal">
+              {formatDelta(lastEloDelta)}
+            </span>
+          </span>
+        </div>
+        <div className="mt-1.5 flex justify-between gap-2">
+          <span className="text-muted-foreground">Match size</span>
+          <span className="font-mono tabular-nums text-muted-foreground">
+            {pct(distanceFraction)}
+          </span>
         </div>
         <div className="mt-1.5 flex justify-between gap-2">
           <span className="text-muted-foreground">Attempt</span>
@@ -63,16 +85,16 @@ export function UnevenSquareSidebarPanel({
         ) : (
           <p className="mt-2 text-muted-foreground">
             Connect all four dots with straight sides (any order). Best of{" "}
-            {settings.attemptsPerRound} adjusts size.
+            {settings.attemptsPerRound} vs the pass bar adjusts Elo.
           </p>
         )}
         {lastChange ? (
           <p className="mt-2 font-medium">
             {lastChange === "up"
-              ? "Difficulty increased"
+              ? "Elo increased — harder match"
               : lastChange === "down"
-                ? "Difficulty decreased"
-                : "Difficulty held"}
+                ? "Elo decreased — easier match"
+                : "Elo unchanged (at bound)"}
           </p>
         ) : null}
       </div>
@@ -106,9 +128,9 @@ export function UnevenSquareSidebarPanel({
       />
 
       <p className="mt-auto pt-4 text-[11px] leading-relaxed text-muted-foreground">
-        Draw four sides on the same uneven square. Score ≥{" "}
-        {settings.goodThreshold} grows the shape; ≤ {settings.badThreshold}{" "}
-        shrinks it. Progress is saved locally.
+        Best of {settings.attemptsPerRound}. Score ≥ {settings.passThreshold}{" "}
+        raises Elo by {settings.eloStep}; below that lowers it. Higher Elo means
+        a larger uneven square. Saved per exercise locally.
       </p>
     </>
   )

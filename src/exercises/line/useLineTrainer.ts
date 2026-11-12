@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import {
-  adaptDistance,
+  adaptElo,
   distancePixels,
+  eloToSizeFraction,
   normalizeSettings,
   type DifficultyChange,
   type DifficultySettings,
@@ -31,7 +32,10 @@ export type CanvasSize = { width: number; height: number }
 
 export type LineTrainerApi = {
   settings: DifficultySettings
+  elo: number
+  /** Derived size fraction from Elo (for UI readout) */
   distanceFraction: number
+  lastEloDelta: number | null
   points: LineSegment | null
   attemptIndex: number
   attempts: AttemptRecord[]
@@ -56,9 +60,8 @@ export function useLineTrainer(): LineTrainerApi {
   const [settings, setSettingsState] = useState<DifficultySettings>(
     initial.settings
   )
-  const [distanceFraction, setDistanceFraction] = useState(
-    initial.distanceFraction
-  )
+  const [elo, setElo] = useState(initial.elo)
+  const [lastEloDelta, setLastEloDelta] = useState<number | null>(null)
   const [canvasSize, setCanvasSizeState] = useState<CanvasSize>({
     width: 0,
     height: 0,
@@ -74,7 +77,7 @@ export function useLineTrainer(): LineTrainerApi {
   const [smudgeNotice, setSmudgeNotice] = useState(false)
 
   const settingsRef = useRef(settings)
-  const distanceRef = useRef(distanceFraction)
+  const eloRef = useRef(elo)
   const pointsRef = useRef(points)
   const attemptIndexRef = useRef(attemptIndex)
   const attemptsRef = useRef(attempts)
@@ -86,7 +89,7 @@ export function useLineTrainer(): LineTrainerApi {
 
   useEffect(() => {
     settingsRef.current = settings
-    distanceRef.current = distanceFraction
+    eloRef.current = elo
     pointsRef.current = points
     attemptIndexRef.current = attemptIndex
     attemptsRef.current = attempts
@@ -94,10 +97,10 @@ export function useLineTrainer(): LineTrainerApi {
   })
 
   const persist = useCallback(
-    (nextSettings: DifficultySettings, nextDistance: number) => {
+    (nextSettings: DifficultySettings, nextElo: number) => {
       saveTrainerState({
         settings: nextSettings,
-        distanceFraction: nextDistance,
+        elo: nextElo,
       })
     },
     []
@@ -114,12 +117,13 @@ export function useLineTrainer(): LineTrainerApi {
     }, 300)
   }, [])
 
-  const spawnRound = useCallback((fraction: number, size: CanvasSize) => {
+  const spawnRound = useCallback((nextElo: number, size: CanvasSize) => {
     if (size.width < 40 || size.height < 40) {
       setPoints(null)
       return
     }
     const side = shortSide(size.width, size.height)
+    const fraction = eloToSizeFraction(nextElo, settingsRef.current)
     const px = distancePixels(fraction, side)
     const next = spawnPoints(size.width, size.height, px, {
       centered: settingsRef.current.centerDots,
@@ -151,7 +155,7 @@ export function useLineTrainer(): LineTrainerApi {
         size.height >= 40
 
       if (becameReady && !pointsRef.current) {
-        spawnRound(distanceRef.current, size)
+        spawnRound(eloRef.current, size)
         return
       }
 
@@ -168,7 +172,7 @@ export function useLineTrainer(): LineTrainerApi {
           end.x > size.width - pad ||
           end.y > size.height - pad
         if (out) {
-          spawnRound(distanceRef.current, size)
+          spawnRound(eloRef.current, size)
         }
       }
     },
@@ -181,18 +185,12 @@ export function useLineTrainer(): LineTrainerApi {
       const next = normalizeSettings({ ...prev, ...patch })
       settingsRef.current = next
       setSettingsState(next)
-      let nextDistance = distanceRef.current
-      nextDistance = Math.min(
-        next.maxDistance,
-        Math.max(next.minDistance, nextDistance)
-      )
-      setDistanceFraction(nextDistance)
-      distanceRef.current = nextDistance
-      persist(next, nextDistance)
+      persist(next, eloRef.current)
 
       if (prev.centerDots !== next.centerDots) {
         setLastChange(null)
-        spawnRound(nextDistance, canvasSizeRef.current)
+        setLastEloDelta(null)
+        spawnRound(eloRef.current, canvasSizeRef.current)
       }
     },
     [persist, spawnRound]
@@ -201,15 +199,17 @@ export function useLineTrainer(): LineTrainerApi {
   const resetProgress = useCallback(() => {
     const cleared = clearTrainerProgress(settingsRef.current)
     setSettingsState(cleared.settings)
-    setDistanceFraction(cleared.distanceFraction)
-    distanceRef.current = cleared.distanceFraction
+    setElo(cleared.elo)
+    eloRef.current = cleared.elo
     setLastChange(null)
-    spawnRound(cleared.distanceFraction, canvasSizeRef.current)
+    setLastEloDelta(null)
+    spawnRound(cleared.elo, canvasSizeRef.current)
   }, [spawnRound])
 
   const newPoints = useCallback(() => {
     setLastChange(null)
-    spawnRound(distanceRef.current, canvasSizeRef.current)
+    setLastEloDelta(null)
+    spawnRound(eloRef.current, canvasSizeRef.current)
   }, [spawnRound])
 
   const beginStroke = useCallback((point: Point) => {
@@ -296,18 +296,19 @@ export function useLineTrainer(): LineTrainerApi {
 
     if (nextIndex >= settingsRef.current.attemptsPerRound) {
       advancingRef.current = true
-      const { next, change } = adaptDistance(
-        distanceRef.current,
+      const { nextElo, change, delta } = adaptElo(
+        eloRef.current,
         roundBest,
         settingsRef.current
       )
       setLastChange(change)
-      setDistanceFraction(next)
-      distanceRef.current = next
-      persist(settingsRef.current, next)
+      setLastEloDelta(delta)
+      setElo(nextElo)
+      eloRef.current = nextElo
+      persist(settingsRef.current, nextElo)
 
       window.setTimeout(() => {
-        spawnRound(next, canvasSizeRef.current)
+        spawnRound(nextElo, canvasSizeRef.current)
         advancingRef.current = false
       }, 900)
     }
@@ -322,12 +323,14 @@ export function useLineTrainer(): LineTrainerApi {
   }, [])
 
   useEffect(() => {
-    persist(settings, distanceFraction)
-  }, [settings, distanceFraction, persist])
+    persist(settings, elo)
+  }, [settings, elo, persist])
 
   return {
     settings,
-    distanceFraction,
+    elo,
+    distanceFraction: eloToSizeFraction(elo, settings),
+    lastEloDelta,
     points,
     attemptIndex,
     attempts,

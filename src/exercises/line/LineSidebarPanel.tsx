@@ -6,7 +6,9 @@ import type { ScoreBreakdown } from "@/lib/scoring"
 
 type LineSidebarPanelProps = {
   settings: DifficultySettings
+  elo: number
   distanceFraction: number
+  lastEloDelta: number | null
   attemptIndex: number
   bestScore: number | null
   lastScore: ScoreBreakdown | null
@@ -16,9 +18,18 @@ type LineSidebarPanelProps = {
   onResetProgress: () => void
 }
 
+function formatDelta(delta: number | null): string {
+  if (delta == null || delta === 0) {
+    return ""
+  }
+  return delta > 0 ? ` (+${delta})` : ` (${delta})`
+}
+
 export function LineSidebarPanel({
   settings,
+  elo,
   distanceFraction,
+  lastEloDelta,
   attemptIndex,
   bestScore,
   lastScore,
@@ -31,8 +42,19 @@ export function LineSidebarPanel({
     <>
       <div className="rounded-none border border-sidebar-border bg-background/40 p-3 text-xs">
         <div className="flex justify-between gap-2">
-          <span className="text-muted-foreground">Distance</span>
-          <span className="font-mono tabular-nums">{pct(distanceFraction)}</span>
+          <span className="text-muted-foreground">Elo</span>
+          <span className="font-mono text-sm font-semibold tabular-nums">
+            {elo}
+            <span className="text-muted-foreground font-normal">
+              {formatDelta(lastEloDelta)}
+            </span>
+          </span>
+        </div>
+        <div className="mt-1.5 flex justify-between gap-2">
+          <span className="text-muted-foreground">Match size</span>
+          <span className="font-mono tabular-nums text-muted-foreground">
+            {pct(distanceFraction)}
+          </span>
         </div>
         <div className="mt-1.5 flex justify-between gap-2">
           <span className="text-muted-foreground">Attempt</span>
@@ -54,17 +76,17 @@ export function LineSidebarPanel({
           </div>
         ) : (
           <p className="mt-2 text-muted-foreground">
-            Draw from 1 → 2. Same dots for all attempts; best score adjusts
-            distance.
+            Draw from 1 → 2. Same dots for all attempts; best score vs pass bar
+            adjusts Elo.
           </p>
         )}
         {lastChange ? (
           <p className="mt-2 font-medium">
             {lastChange === "up"
-              ? "Difficulty increased"
+              ? "Elo increased — harder match"
               : lastChange === "down"
-                ? "Difficulty decreased"
-                : "Difficulty held"}
+                ? "Elo decreased — easier match"
+                : "Elo unchanged (at bound)"}
           </p>
         ) : null}
       </div>
@@ -98,9 +120,9 @@ export function LineSidebarPanel({
       />
 
       <p className="mt-auto pt-4 text-[11px] leading-relaxed text-muted-foreground">
-        Best of {settings.attemptsPerRound} on the same dots. Score ≥{" "}
-        {settings.goodThreshold} lengthens the gap; ≤ {settings.badThreshold}{" "}
-        shortens it. Settings and difficulty stay in local storage.
+        Best of {settings.attemptsPerRound}. Score ≥ {settings.passThreshold}{" "}
+        raises Elo by {settings.eloStep}; below that lowers it. Higher Elo means
+        longer lines. Saved per exercise in local storage.
       </p>
     </>
   )

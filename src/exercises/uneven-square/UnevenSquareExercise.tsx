@@ -15,7 +15,13 @@ export function UnevenSquareExercise({
 }: UnevenSquareExerciseProps) {
   const trainer = useUnevenSquareTrainer()
 
-  const mobileStatus = `Size ${Math.round(trainer.distanceFraction * 100)}% · attempt ${Math.min(
+  const delta =
+    trainer.lastEloDelta && trainer.lastEloDelta !== 0
+      ? trainer.lastEloDelta > 0
+        ? ` (+${trainer.lastEloDelta})`
+        : ` (${trainer.lastEloDelta})`
+      : ""
+  const mobileStatus = `Elo ${trainer.elo}${delta} · attempt ${Math.min(
     trainer.attemptIndex + 1,
     trainer.settings.attemptsPerRound
   )}/${trainer.settings.attemptsPerRound} · side ${trainer.currentEdges.length}/4`
@@ -29,7 +35,9 @@ export function UnevenSquareExercise({
       sidebarPanel={
         <UnevenSquareSidebarPanel
           settings={trainer.settings}
+          elo={trainer.elo}
           distanceFraction={trainer.distanceFraction}
+          lastEloDelta={trainer.lastEloDelta}
           attemptIndex={trainer.attemptIndex}
           sidesDone={trainer.currentEdges.length}
           bestScore={trainer.bestScore}
@@ -52,6 +60,8 @@ export function UnevenSquareExercise({
         attemptIndex={trainer.attemptIndex}
         attemptsPerRound={trainer.settings.attemptsPerRound}
         lastChange={trainer.lastChange}
+        elo={trainer.elo}
+        lastEloDelta={trainer.lastEloDelta}
         smudgeNotice={trainer.smudgeNotice}
         onResize={trainer.setCanvasSize}
         onPointerDown={trainer.beginStroke}

@@ -1,14 +1,18 @@
 import { clamp } from "./line-geometry"
 
+export const ELO_MIN = 0
+export const ELO_MAX = 5000
+export const ELO_DEFAULT = 1000
+
 export type DifficultySettings = {
   attemptsPerRound: number
-  /** Fraction of canvas short side */
-  startDistance: number
+  /** Size fraction clamps mapped from Elo */
   minDistance: number
   maxDistance: number
-  stepSize: number
-  goodThreshold: number
-  badThreshold: number
+  /** Score 0–100 required to raise Elo */
+  passThreshold: number
+  /** Elo gained/lost after a round */
+  eloStep: number
   showGuide: boolean
   /** Keep dots centered; only randomize angle */
   centerDots: boolean
@@ -18,18 +22,23 @@ export type DifficultyChange = "up" | "down" | "same"
 
 export const DEFAULT_SETTINGS: DifficultySettings = {
   attemptsPerRound: 3,
-  startDistance: 0.28,
   minDistance: 0.12,
   maxDistance: 0.75,
-  stepSize: 0.04,
-  goodThreshold: 80,
-  badThreshold: 55,
+  passThreshold: 90,
+  eloStep: 25,
   showGuide: true,
   centerDots: true,
 }
 
+type LegacySettings = Partial<DifficultySettings> & {
+  startDistance?: number
+  stepSize?: number
+  goodThreshold?: number
+  badThreshold?: number
+}
+
 export function normalizeSettings(
-  partial: Partial<DifficultySettings>
+  partial: LegacySettings
 ): DifficultySettings {
   const merged = { ...DEFAULT_SETTINGS, ...partial }
   let minDistance = clamp(merged.minDistance, 0.05, 0.9)
@@ -37,53 +46,68 @@ export function normalizeSettings(
   if (minDistance > maxDistance) {
     ;[minDistance, maxDistance] = [maxDistance, minDistance]
   }
-  const startDistance = clamp(merged.startDistance, minDistance, maxDistance)
-  const stepSize = clamp(merged.stepSize, 0.01, 0.25)
-  const goodThreshold = clamp(Math.round(merged.goodThreshold), 1, 100)
-  let badThreshold = clamp(Math.round(merged.badThreshold), 0, 99)
-  if (badThreshold >= goodThreshold) {
-    badThreshold = Math.max(0, goodThreshold - 1)
-  }
+  const passThreshold = clamp(Math.round(merged.passThreshold), 1, 100)
+  const eloStep = clamp(Math.round(merged.eloStep), 1, 500)
   const attemptsPerRound = clamp(Math.round(merged.attemptsPerRound), 1, 10)
 
   return {
     attemptsPerRound,
-    startDistance,
     minDistance,
     maxDistance,
-    stepSize,
-    goodThreshold,
-    badThreshold,
+    passThreshold,
+    eloStep,
     showGuide: Boolean(merged.showGuide),
     centerDots: Boolean(merged.centerDots),
   }
 }
 
-export function adaptDistance(
-  current: number,
+export function clampElo(elo: number): number {
+  return clamp(Math.round(elo), ELO_MIN, ELO_MAX)
+}
+
+/** Map Elo → size fraction across min/max distance. */
+export function eloToSizeFraction(
+  elo: number,
+  settings: DifficultySettings
+): number {
+  const t = (clampElo(elo) - ELO_MIN) / (ELO_MAX - ELO_MIN || 1)
+  return (
+    settings.minDistance +
+    t * (settings.maxDistance - settings.minDistance)
+  )
+}
+
+/** Inverse map for migrating old distanceFraction → Elo. */
+export function sizeFractionToElo(
+  fraction: number,
+  settings: DifficultySettings
+): number {
+  const span = settings.maxDistance - settings.minDistance
+  if (span <= 1e-9) {
+    return ELO_DEFAULT
+  }
+  const t = clamp(
+    (fraction - settings.minDistance) / span,
+    0,
+    1
+  )
+  return clampElo(ELO_MIN + t * (ELO_MAX - ELO_MIN))
+}
+
+export function adaptElo(
+  currentElo: number,
   bestScore: number,
   settings: DifficultySettings
-): { next: number; change: DifficultyChange } {
-  const { minDistance, maxDistance, stepSize, goodThreshold, badThreshold } =
-    settings
+): { nextElo: number; change: DifficultyChange; delta: number } {
+  const { passThreshold, eloStep } = settings
+  const current = clampElo(currentElo)
+  const proposedDelta = bestScore >= passThreshold ? eloStep : -eloStep
+  const nextElo = clampElo(current + proposedDelta)
+  const delta = nextElo - current
+  const change: DifficultyChange =
+    delta > 0 ? "up" : delta < 0 ? "down" : "same"
 
-  let next = current
-  let change: DifficultyChange = "same"
-
-  if (bestScore >= goodThreshold) {
-    next = current + stepSize
-    change = "up"
-  } else if (bestScore <= badThreshold) {
-    next = current - stepSize
-    change = "down"
-  }
-
-  next = clamp(next, minDistance, maxDistance)
-  if (next === current) {
-    change = "same"
-  }
-
-  return { next, change }
+  return { nextElo, change, delta }
 }
 
 export function distancePixels(

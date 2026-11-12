@@ -15,7 +15,13 @@ export function LineExercise({
 }: LineExerciseProps) {
   const trainer = useLineTrainer()
 
-  const mobileStatus = `Distance ${Math.round(trainer.distanceFraction * 100)}% · attempt ${Math.min(
+  const delta =
+    trainer.lastEloDelta && trainer.lastEloDelta !== 0
+      ? trainer.lastEloDelta > 0
+        ? ` (+${trainer.lastEloDelta})`
+        : ` (${trainer.lastEloDelta})`
+      : ""
+  const mobileStatus = `Elo ${trainer.elo}${delta} · attempt ${Math.min(
     trainer.attemptIndex + 1,
     trainer.settings.attemptsPerRound
   )}/${trainer.settings.attemptsPerRound}`
@@ -29,7 +35,9 @@ export function LineExercise({
       sidebarPanel={
         <LineSidebarPanel
           settings={trainer.settings}
+          elo={trainer.elo}
           distanceFraction={trainer.distanceFraction}
+          lastEloDelta={trainer.lastEloDelta}
           attemptIndex={trainer.attemptIndex}
           bestScore={trainer.bestScore}
           lastScore={trainer.lastScore}
@@ -50,6 +58,8 @@ export function LineExercise({
         attemptIndex={trainer.attemptIndex}
         attemptsPerRound={trainer.settings.attemptsPerRound}
         lastChange={trainer.lastChange}
+        elo={trainer.elo}
+        lastEloDelta={trainer.lastEloDelta}
         smudgeNotice={trainer.smudgeNotice}
         onResize={trainer.setCanvasSize}
         onPointerDown={trainer.beginStroke}

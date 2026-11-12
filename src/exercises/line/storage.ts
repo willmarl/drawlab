@@ -1,6 +1,10 @@
 import {
   DEFAULT_SETTINGS,
+  ELO_DEFAULT,
+  clampElo,
+  eloToSizeFraction,
   normalizeSettings,
+  sizeFractionToElo,
   type DifficultySettings,
 } from "@/lib/difficulty"
 
@@ -8,12 +12,17 @@ const STORAGE_KEY = "drawlab.line-trainer.v1"
 
 export type PersistedTrainerState = {
   settings: DifficultySettings
-  /** Current difficulty as fraction of short side */
-  distanceFraction: number
+  elo: number
 }
 
 type RawStored = {
-  settings?: Partial<DifficultySettings>
+  settings?: Partial<DifficultySettings> & {
+    startDistance?: number
+    goodThreshold?: number
+    badThreshold?: number
+    stepSize?: number
+  }
+  elo?: number
   distanceFraction?: number
 }
 
@@ -23,23 +32,24 @@ export function loadTrainerState(): PersistedTrainerState {
     if (!raw) {
       return {
         settings: DEFAULT_SETTINGS,
-        distanceFraction: DEFAULT_SETTINGS.startDistance,
+        elo: ELO_DEFAULT,
       }
     }
     const parsed = JSON.parse(raw) as RawStored
     const settings = normalizeSettings(parsed.settings ?? {})
-    const distanceFraction =
-      typeof parsed.distanceFraction === "number"
-        ? Math.min(
-            settings.maxDistance,
-            Math.max(settings.minDistance, parsed.distanceFraction)
-          )
-        : settings.startDistance
-    return { settings, distanceFraction }
+    let elo: number
+    if (typeof parsed.elo === "number") {
+      elo = clampElo(parsed.elo)
+    } else if (typeof parsed.distanceFraction === "number") {
+      elo = sizeFractionToElo(parsed.distanceFraction, settings)
+    } else {
+      elo = ELO_DEFAULT
+    }
+    return { settings, elo }
   } catch {
     return {
       settings: DEFAULT_SETTINGS,
-      distanceFraction: DEFAULT_SETTINGS.startDistance,
+      elo: ELO_DEFAULT,
     }
   }
 }
@@ -48,11 +58,11 @@ export function saveTrainerState(state: PersistedTrainerState): void {
   try {
     const payload: PersistedTrainerState = {
       settings: normalizeSettings(state.settings),
-      distanceFraction: state.distanceFraction,
+      elo: clampElo(state.elo),
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
   } catch {
-    // ignore quota / private mode errors
+    // ignore
   }
 }
 
@@ -61,8 +71,11 @@ export function clearTrainerProgress(
 ): PersistedTrainerState {
   const next = {
     settings: normalizeSettings(settings),
-    distanceFraction: normalizeSettings(settings).startDistance,
+    elo: ELO_DEFAULT,
   }
   saveTrainerState(next)
   return next
 }
+
+// re-export helper for trainers that want derived size without importing difficulty
+export { eloToSizeFraction }

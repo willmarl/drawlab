@@ -34,7 +34,7 @@ export function SettingRow({
 type TrainingControlsProps = {
   settings: DifficultySettings
   onSettingsChange: (patch: Partial<DifficultySettings>) => void
-  /** Label for the size/distance sliders */
+  /** Label for the size/distance bound sliders */
   sizeLabel?: string
   idPrefix?: string
 }
@@ -66,21 +66,6 @@ export function TrainingControls({
         />
       </SettingRow>
 
-      <SettingRow
-        label={`Starting ${sizeLabel}`}
-        value={pct(settings.startDistance)}
-      >
-        <Slider
-          min={5}
-          max={95}
-          step={1}
-          value={Math.round(settings.startDistance * 100)}
-          onValueChange={(value) =>
-            onSettingsChange({ startDistance: (value as number) / 100 })
-          }
-        />
-      </SettingRow>
-
       <SettingRow label={`Min ${sizeLabel}`} value={pct(settings.minDistance)}>
         <Slider
           min={5}
@@ -105,38 +90,29 @@ export function TrainingControls({
         />
       </SettingRow>
 
-      <SettingRow label="Step size" value={pct(settings.stepSize)}>
+      <SettingRow
+        label="Pass threshold"
+        value={String(settings.passThreshold)}
+      >
         <Slider
-          min={1}
-          max={25}
-          step={1}
-          value={Math.round(settings.stepSize * 100)}
-          onValueChange={(value) =>
-            onSettingsChange({ stepSize: (value as number) / 100 })
-          }
-        />
-      </SettingRow>
-
-      <SettingRow label="Good threshold" value={String(settings.goodThreshold)}>
-        <Slider
-          min={1}
+          min={50}
           max={100}
           step={1}
-          value={settings.goodThreshold}
+          value={settings.passThreshold}
           onValueChange={(value) =>
-            onSettingsChange({ goodThreshold: value as number })
+            onSettingsChange({ passThreshold: value as number })
           }
         />
       </SettingRow>
 
-      <SettingRow label="Bad threshold" value={String(settings.badThreshold)}>
+      <SettingRow label="Elo step" value={String(settings.eloStep)}>
         <Slider
-          min={0}
-          max={99}
-          step={1}
-          value={settings.badThreshold}
+          min={5}
+          max={200}
+          step={5}
+          value={settings.eloStep}
           onValueChange={(value) =>
-            onSettingsChange({ badThreshold: value as number })
+            onSettingsChange({ eloStep: value as number })
           }
         />
       </SettingRow>

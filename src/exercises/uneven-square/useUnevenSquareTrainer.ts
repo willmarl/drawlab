@@ -18,8 +18,9 @@ import {
   saveTrainerState,
 } from "@/exercises/uneven-square/storage"
 import {
-  adaptDistance,
+  adaptElo,
   distancePixels,
+  eloToSizeFraction,
   normalizeSettings,
   type DifficultyChange,
   type DifficultySettings,
@@ -36,7 +37,10 @@ export type RoundAttempt = {
 
 export type UnevenSquareTrainerApi = {
   settings: DifficultySettings
+  elo: number
+  /** Derived size fraction from Elo (for UI readout) */
   distanceFraction: number
+  lastEloDelta: number | null
   quad: Quad | null
   attemptIndex: number
   /** Completed sides in the current attempt */
@@ -63,9 +67,8 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
   const [settings, setSettingsState] = useState<DifficultySettings>(
     initial.settings
   )
-  const [distanceFraction, setDistanceFraction] = useState(
-    initial.distanceFraction
-  )
+  const [elo, setElo] = useState(initial.elo)
+  const [lastEloDelta, setLastEloDelta] = useState<number | null>(null)
   const [canvasSize, setCanvasSizeState] = useState<CanvasSize>({
     width: 0,
     height: 0,
@@ -82,7 +85,7 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
   const [smudgeNotice, setSmudgeNotice] = useState(false)
 
   const settingsRef = useRef(settings)
-  const distanceRef = useRef(distanceFraction)
+  const eloRef = useRef(elo)
   const quadRef = useRef(quad)
   const attemptIndexRef = useRef(attemptIndex)
   const currentEdgesRef = useRef(currentEdges)
@@ -95,7 +98,7 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
 
   useEffect(() => {
     settingsRef.current = settings
-    distanceRef.current = distanceFraction
+    eloRef.current = elo
     quadRef.current = quad
     attemptIndexRef.current = attemptIndex
     currentEdgesRef.current = currentEdges
@@ -104,10 +107,10 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
   })
 
   const persist = useCallback(
-    (nextSettings: DifficultySettings, nextDistance: number) => {
+    (nextSettings: DifficultySettings, nextElo: number) => {
       saveTrainerState({
         settings: nextSettings,
-        distanceFraction: nextDistance,
+        elo: nextElo,
       })
     },
     []
@@ -124,12 +127,13 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
     }, 900)
   }, [])
 
-  const spawnRound = useCallback((fraction: number, size: CanvasSize) => {
+  const spawnRound = useCallback((nextElo: number, size: CanvasSize) => {
     if (size.width < 40 || size.height < 40) {
       setQuad(null)
       return
     }
     const side = shortSide(size.width, size.height)
+    const fraction = eloToSizeFraction(nextElo, settingsRef.current)
     const px = distancePixels(fraction, side)
     const next = spawnUnevenQuad(size.width, size.height, px, {
       centered: settingsRef.current.centerDots,
@@ -161,7 +165,7 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
         size.height >= 40
 
       if (becameReady && !quadRef.current) {
-        spawnRound(distanceRef.current, size)
+        spawnRound(eloRef.current, size)
         return
       }
 
@@ -175,7 +179,7 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
             p.y > size.height - pad
         )
         if (out) {
-          spawnRound(distanceRef.current, size)
+          spawnRound(eloRef.current, size)
         }
       }
     },
@@ -188,18 +192,12 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
       const next = normalizeSettings({ ...prev, ...patch })
       settingsRef.current = next
       setSettingsState(next)
-      let nextDistance = distanceRef.current
-      nextDistance = Math.min(
-        next.maxDistance,
-        Math.max(next.minDistance, nextDistance)
-      )
-      setDistanceFraction(nextDistance)
-      distanceRef.current = nextDistance
-      persist(next, nextDistance)
+      persist(next, eloRef.current)
 
       if (prev.centerDots !== next.centerDots) {
         setLastChange(null)
-        spawnRound(nextDistance, canvasSizeRef.current)
+        setLastEloDelta(null)
+        spawnRound(eloRef.current, canvasSizeRef.current)
       }
     },
     [persist, spawnRound]
@@ -209,15 +207,17 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
     const cleared = clearTrainerProgress(settingsRef.current)
     settingsRef.current = cleared.settings
     setSettingsState(cleared.settings)
-    setDistanceFraction(cleared.distanceFraction)
-    distanceRef.current = cleared.distanceFraction
+    setElo(cleared.elo)
+    eloRef.current = cleared.elo
     setLastChange(null)
-    spawnRound(cleared.distanceFraction, canvasSizeRef.current)
+    setLastEloDelta(null)
+    spawnRound(cleared.elo, canvasSizeRef.current)
   }, [spawnRound])
 
   const newPoints = useCallback(() => {
     setLastChange(null)
-    spawnRound(distanceRef.current, canvasSizeRef.current)
+    setLastEloDelta(null)
+    spawnRound(eloRef.current, canvasSizeRef.current)
   }, [spawnRound])
 
   const beginStroke = useCallback((point: Point) => {
@@ -282,7 +282,7 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
 
     const size = canvasSizeRef.current
     const side = shortSide(size.width, size.height)
-    const idealLength = distancePixels(distanceRef.current, side)
+    const idealLength = distancePixels(eloToSizeFraction(eloRef.current, settingsRef.current), side)
     if (!isMeaningfulStroke(stroke, idealLength, side)) {
       strokeRef.current = []
       setLiveStroke([])
@@ -332,18 +332,19 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
 
     if (nextIndex >= settingsRef.current.attemptsPerRound) {
       advancingRef.current = true
-      const { next, change } = adaptDistance(
-        distanceRef.current,
+      const { nextElo, change, delta } = adaptElo(
+        eloRef.current,
         roundBest,
         settingsRef.current
       )
       setLastChange(change)
-      setDistanceFraction(next)
-      distanceRef.current = next
-      persist(settingsRef.current, next)
+      setLastEloDelta(delta)
+      setElo(nextElo)
+      eloRef.current = nextElo
+      persist(settingsRef.current, nextElo)
 
       window.setTimeout(() => {
-        spawnRound(next, canvasSizeRef.current)
+        spawnRound(nextElo, canvasSizeRef.current)
         advancingRef.current = false
       }, 900)
     }
@@ -358,12 +359,14 @@ export function useUnevenSquareTrainer(): UnevenSquareTrainerApi {
   }, [])
 
   useEffect(() => {
-    persist(settings, distanceFraction)
-  }, [settings, distanceFraction, persist])
+    persist(settings, elo)
+  }, [settings, elo, persist])
 
   return {
     settings,
-    distanceFraction,
+    elo,
+    distanceFraction: eloToSizeFraction(elo, settings),
+    lastEloDelta,
     quad,
     attemptIndex,
     currentEdges,

@@ -22,6 +22,8 @@ type UnevenSquareCanvasProps = {
   attemptIndex: number
   attemptsPerRound: number
   lastChange: "up" | "down" | "same" | null
+  elo: number
+  lastEloDelta: number | null
   smudgeNotice: boolean
   onResize: (size: { width: number; height: number }) => void
   onPointerDown: (point: Point) => void
@@ -51,6 +53,8 @@ export function UnevenSquareCanvas({
   attemptIndex,
   attemptsPerRound,
   lastChange,
+  elo,
+  lastEloDelta,
   smudgeNotice,
   onResize,
   onPointerDown,
@@ -299,6 +303,13 @@ export function UnevenSquareCanvas({
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3 text-xs">
         <div className="rounded-none border border-border/70 bg-background/85 px-2.5 py-1.5 backdrop-blur-sm">
+          <span className="font-medium tabular-nums">Elo {elo}</span>
+          {lastEloDelta && lastEloDelta !== 0 ? (
+            <span className="text-muted-foreground tabular-nums">
+              {lastEloDelta > 0 ? ` +${lastEloDelta}` : ` ${lastEloDelta}`}
+            </span>
+          ) : null}
+          <span className="mx-1.5 text-muted-foreground">·</span>
           <span className="text-muted-foreground">Attempt </span>
           <span className="font-medium tabular-nums">
             {Math.min(attemptIndex + 1, attemptsPerRound)} / {attemptsPerRound}
@@ -319,10 +330,10 @@ export function UnevenSquareCanvas({
         <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
           <div className="rounded-none border border-border bg-background/90 px-3 py-1.5 text-xs font-medium backdrop-blur-sm">
             {lastChange === "up"
-              ? "Size ↑ — harder next round"
+              ? "Elo ↑ — harder next round"
               : lastChange === "down"
-                ? "Size ↓ — easier next round"
-                : "Size held"}
+                ? "Elo ↓ — easier next round"
+                : "Elo held (at bound)"}
           </div>
         </div>
       ) : null}
