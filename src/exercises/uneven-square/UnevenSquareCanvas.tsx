@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 
+import {
+  BrushCursor,
+  HIDDEN_CURSOR,
+  pointerKindFromEvent,
+  useHiddenSystemCursor,
+  type PointerKind,
+} from "@/components/exercise/BrushCursor"
 import { SmudgeFlash } from "@/components/exercise/SmudgeFlash"
 import { useTheme } from "@/components/theme-provider"
 import { type Quad } from "@/exercises/uneven-square/geometry"
@@ -67,6 +74,9 @@ export function UnevenSquareCanvas({
   const drawingRef = useRef(false)
   const onResizeRef = useRef(onResize)
   const { theme } = useTheme()
+  const [pointerKind, setPointerKind] = useState<PointerKind>("mouse")
+  const [cursorPoint, setCursorPoint] = useState<Point | null>(null)
+  const [cursorInside, setCursorInside] = useState(false)
   const [resolvedTheme, setResolvedTheme] = useState(() =>
     typeof document !== "undefined" &&
     document.documentElement.classList.contains("dark")
@@ -189,9 +199,13 @@ export function UnevenSquareCanvas({
       ctx.stroke()
     }
 
-    // Faint previous attempt strokes
+    const guiding = Boolean(
+      showGuide && lastScore && quad && currentEdges.length === 0
+    )
+
+    // Faint previous attempt strokes (muted further while the ideal guide is up)
     const prev = attempts[attempts.length - 1]
-    if (prev && currentEdges.length === 0 && !liveStroke.length) {
+    if (prev && currentEdges.length === 0 && (!liveStroke.length || guiding)) {
       for (const edge of prev.edges) {
         drawStroke(edge.stroke, mutedStroke, 1.5)
       }
@@ -205,10 +219,10 @@ export function UnevenSquareCanvas({
       drawStroke(liveStroke, strokeColor, 2.5)
     }
 
-    if (showGuide && lastScore && quad && currentEdges.length === 0) {
+    if (guiding && lastScore) {
       ctx.setLineDash([6, 6])
       ctx.strokeStyle = guide
-      ctx.lineWidth = 1.5
+      ctx.lineWidth = 2.5
       for (const edge of lastScore.edges) {
         ctx.beginPath()
         ctx.moveTo(edge.oriented.start.x, edge.oriented.start.y)
@@ -258,31 +272,50 @@ export function UnevenSquareCanvas({
     }
   }
 
+  const syncPointer = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    setPointerKind(pointerKindFromEvent(event))
+    setCursorPoint(toLocal(event))
+    setCursorInside(true)
+  }
+
+  const useBrushCursor = pointerKind === "pen"
+  const hideSystemCursor =
+    cursorInside && (useBrushCursor || pointerKind === "touch")
+  useHiddenSystemCursor(hideSystemCursor)
   const sidesDone = currentEdges.length
 
   return (
     <div
       ref={containerRef}
       className={cn("relative min-h-0 min-w-0 flex-1 overflow-hidden", className)}
+      style={hideSystemCursor ? { cursor: HIDDEN_CURSOR } : undefined}
     >
       <canvas
         ref={canvasRef}
-        className="block h-full w-full touch-none cursor-crosshair"
+        className={cn(
+          "block h-full w-full touch-none",
+          hideSystemCursor ? null : "cursor-crosshair"
+        )}
+        style={hideSystemCursor ? { cursor: HIDDEN_CURSOR } : undefined}
+        onPointerEnter={syncPointer}
         onPointerDown={(event) => {
           if (event.button !== 0) {
             return
           }
+          syncPointer(event)
           event.currentTarget.setPointerCapture(event.pointerId)
           drawingRef.current = true
           onPointerDown(toLocal(event))
         }}
         onPointerMove={(event) => {
+          syncPointer(event)
           if (!drawingRef.current) {
             return
           }
           onPointerMove(toLocal(event))
         }}
         onPointerUp={(event) => {
+          syncPointer(event)
           if (!drawingRef.current) {
             return
           }
@@ -292,7 +325,13 @@ export function UnevenSquareCanvas({
           }
           onPointerUp()
         }}
+        onPointerLeave={() => {
+          setCursorInside(false)
+          setCursorPoint(null)
+        }}
         onPointerCancel={() => {
+          setCursorInside(false)
+          setCursorPoint(null)
           if (!drawingRef.current) {
             return
           }
@@ -300,6 +339,8 @@ export function UnevenSquareCanvas({
           onPointerUp()
         }}
       />
+
+      <BrushCursor point={cursorPoint} visible={useBrushCursor && cursorInside} />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3 text-xs">
         <div className="rounded-none border border-border/70 bg-background/85 px-2.5 py-1.5 backdrop-blur-sm">

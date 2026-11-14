@@ -152,4 +152,11 @@
   html {
     @apply font-sans;
     }
+  /* Plasma/KDE often ignores `cursor: none`; a real PNG + !important helps. */
+  html.drawlab-hide-system-cursor,
+  html.drawlab-hide-system-cursor *,
+  body.drawlab-hide-system-cursor,
+  body.drawlab-hide-system-cursor * {
+    cursor: url("/drawlab/cursor-none.png") 0 0, none !important;
+  }
 }

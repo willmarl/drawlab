@@ -1,0 +1,33 @@
+---
+description: Stylus/tablet brush cursor — do not retry KDE system-cursor hiding
+globs: src/components/exercise/BrushCursor.tsx,src/exercises/**/DrawingCanvas.tsx,src/exercises/**/*Canvas.tsx,src/index.css
+alwaysApply: false
+---
+
+# Stylus cursor (Krita-style ring)
+
+## Intended behavior
+
+- `pointerType === "mouse"` → CSS `cursor: crosshair`
+- `pointerType === "pen"` → hide OS cursor + show `BrushCursor` outline ring
+- `pointerType === "touch"` → hide OS cursor (no ring)
+
+Detection is via Pointer Events `pointerType`, not device sniffing.
+
+## Known limitation — do not re-investigate
+
+On **KDE Plasma / KWin (especially Wayland)**, the system pointer **still appears** next to the brush ring while using a stylus. This was confirmed in-app; the arrow is compositor-drawn and **cannot be hidden from the web page**.
+
+Already tried and failed (do **not** retry these):
+
+- `cursor: none`
+- Transparent **data-URL** cursor
+- Transparent **PNG file** cursor (`public/cursor-none.png`)
+- Applying hide to canvas / container / `html` / `body`
+- Global `!important` CSS (`.drawlab-hide-system-cursor`)
+
+Same build typically works on Windows/macOS. If the dual cursor persists, point at OS tablet settings (e.g. “always show cursor”), not more CSS/JS workarounds.
+
+## If changing cursor UX
+
+Keep the pen ring (`BrushCursor`) and the hide helpers as best-effort. Do not spend time on additional hide strategies unless a new browser/compositor API exists that specifically controls tablet cursors.
