@@ -1,0 +1,10 @@
+---
+description: Let the user QA the app instead of driving the browser
+alwaysApply: true
+---
+
+# QA
+
+Do not open the browser or drive clicks, drawing, or screenshots to verify UI changes. The user checks the running app themselves — that is faster.
+
+Typecheck or other local checks are fine. Say what you could not verify in the browser.

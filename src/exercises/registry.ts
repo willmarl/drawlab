@@ -1,6 +1,7 @@
 import type { ComponentType } from "react"
 
 import { CrossedSquareExercise } from "@/exercises/crossed-square/CrossedSquareExercise"
+import { EllipseExercise } from "@/exercises/ellipse/EllipseExercise"
 import { LineExercise } from "@/exercises/line/LineExercise"
 import { UnevenSquareExercise } from "@/exercises/uneven-square/UnevenSquareExercise"
 import type { ExerciseId, ExerciseMeta } from "@/exercises/types"
@@ -33,6 +34,13 @@ export const EXERCISES: ExerciseEntry[] = [
     title: "Crossed square",
     shortTitle: "Cross",
     Component: CrossedSquareExercise,
+  },
+  {
+    id: "ellipse",
+    number: "04",
+    title: "Ellipse",
+    shortTitle: "Ellipse",
+    Component: EllipseExercise,
   },
 ]
 
