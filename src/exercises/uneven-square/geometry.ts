@@ -20,6 +20,15 @@ export function quadEdges(quad: Quad): LineSegment[] {
   ]
 }
 
+/** Both corner-to-corner diagonals (0→2 and 1→3). */
+export function quadDiagonals(quad: Quad): LineSegment[] {
+  const [a, b, c, d] = quad.corners
+  return [
+    { start: a, end: c },
+    { start: b, end: d },
+  ]
+}
+
 export function averageSideLength(quad: Quad): number {
   const edges = quadEdges(quad)
   const total = edges.reduce((sum, e) => sum + distance(e.start, e.end), 0)
