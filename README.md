@@ -12,6 +12,7 @@ Adaptive drawing trainers. Practice fundamentals with scored freehand drills; di
 | 02 | Uneven square | [/#uneven-square](https://willmarl.github.io/drawlab/#uneven-square) |
 | 03 | Crossed square | [/#crossed-square](https://willmarl.github.io/drawlab/#crossed-square) |
 | 04 | Ellipse | [/#ellipse](https://willmarl.github.io/drawlab/#ellipse) |
+| 05 | Perspective ellipse | [/#perspective-ellipse](https://willmarl.github.io/drawlab/#perspective-ellipse) |
 
 ## Features
 

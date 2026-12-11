@@ -1,4 +1,9 @@
-export type ExerciseId = "line" | "uneven-square" | "crossed-square" | "ellipse"
+export type ExerciseId =
+  | "line"
+  | "uneven-square"
+  | "crossed-square"
+  | "ellipse"
+  | "perspective-ellipse"
 
 export type ExerciseMeta = {
   id: ExerciseId
