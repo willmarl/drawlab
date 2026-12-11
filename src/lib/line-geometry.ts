@@ -27,7 +27,9 @@ export function pointToLineDistance(p: Point, a: Point, b: Point): number {
   if (lenSq < 1e-9) {
     return distance(p, a)
   }
-  return Math.abs(dy * p.x - dx * p.y + b.x * a.y - b.y * a.x) / Math.sqrt(lenSq)
+  return (
+    Math.abs(dy * p.x - dx * p.y + b.x * a.y - b.y * a.x) / Math.sqrt(lenSq)
+  )
 }
 
 /** Mean absolute perpendicular deviation of stroke points from ideal segment. */
@@ -80,7 +82,14 @@ export function spawnPoints(
     const cx = width / 2
     const cy = height / 2
     // Diameter must fit inside padded canvas for every angle
-    const maxCentered = 2 * Math.min(cx - padding, cy - padding, width - padding - cx, height - padding - cy)
+    const maxCentered =
+      2 *
+      Math.min(
+        cx - padding,
+        cy - padding,
+        width - padding - cx,
+        height - padding - cy
+      )
     d = Math.min(d, maxCentered)
     if (d < 8) {
       return null
@@ -133,4 +142,26 @@ export function spawnPoints(
 
 export function shortSide(width: number, height: number): number {
   return Math.min(width, height)
+}
+
+/** True if the polygon turns the same way at every corner. */
+export function isConvex(corners: Point[]): boolean {
+  const n = corners.length
+  let sign = 0
+  for (let i = 0; i < n; i++) {
+    const a = corners[i]!
+    const b = corners[(i + 1) % n]!
+    const c = corners[(i + 2) % n]!
+    const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)
+    if (Math.abs(cross) < 1e-6) {
+      continue
+    }
+    const s = cross > 0 ? 1 : -1
+    if (sign === 0) {
+      sign = s
+    } else if (s !== sign) {
+      return false
+    }
+  }
+  return sign !== 0
 }

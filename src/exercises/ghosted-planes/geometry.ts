@@ -1,6 +1,8 @@
+import { centroid } from "@/lib/curve-scoring"
 import {
   clamp,
   distance,
+  isConvex,
   type LineSegment,
   type Point,
 } from "@/lib/line-geometry"
@@ -35,42 +37,10 @@ export function averageSideLength(quad: Quad): number {
   return total / edges.length
 }
 
-function centroid(points: Point[]): Point {
-  const n = points.length || 1
-  let x = 0
-  let y = 0
-  for (const p of points) {
-    x += p.x
-    y += p.y
-  }
-  return { x: x / n, y: y / n }
-}
-
 function rotate(p: Point, angle: number): Point {
   const c = Math.cos(angle)
   const s = Math.sin(angle)
   return { x: p.x * c - p.y * s, y: p.x * s + p.y * c }
-}
-
-function isConvex(corners: Point[]): boolean {
-  const n = corners.length
-  let sign = 0
-  for (let i = 0; i < n; i++) {
-    const a = corners[i]!
-    const b = corners[(i + 1) % n]!
-    const c = corners[(i + 2) % n]!
-    const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)
-    if (Math.abs(cross) < 1e-6) {
-      continue
-    }
-    const s = cross > 0 ? 1 : -1
-    if (sign === 0) {
-      sign = s
-    } else if (s !== sign) {
-      return false
-    }
-  }
-  return sign !== 0
 }
 
 function withinBounds(

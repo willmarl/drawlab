@@ -22,12 +22,6 @@ export type SpawnEllipseOptions = {
   padding?: number
 }
 
-export function ellipseCircumference(rx: number, ry: number): number {
-  const a = Math.max(rx, ry)
-  const b = Math.min(rx, ry)
-  return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)))
-}
-
 export function ellipsePoint(target: EllipseTarget, t: number): Point {
   const c = Math.cos(target.angle)
   const s = Math.sin(target.angle)
@@ -108,7 +102,7 @@ export function spawnEllipse(
   const angle = Math.random() * Math.PI
 
   let { hx, hy } = aabbHalf(rx, ry, angle)
-  const fit = Math.min((usableW / 2) / hx, (usableH / 2) / hy, 1)
+  const fit = Math.min(usableW / 2 / hx, usableH / 2 / hy, 1)
   rx *= fit
   ry *= fit
   hx *= fit

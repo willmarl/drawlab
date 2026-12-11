@@ -1,3 +1,4 @@
+import { scoreFromError } from "./curve-scoring"
 import {
   distance,
   meanPerpendicularDeviation,
@@ -12,17 +13,6 @@ export type ScoreBreakdown = {
   straightness: number
   /** Ideal oriented so start matches stroke direction */
   oriented: LineSegment
-}
-
-function scoreFromError(errorPx: number, fullCreditPx: number, zeroAtPx: number): number {
-  if (errorPx <= fullCreditPx) {
-    return 100
-  }
-  if (errorPx >= zeroAtPx) {
-    return 0
-  }
-  const t = (errorPx - fullCreditPx) / (zeroAtPx - fullCreditPx)
-  return Math.round((1 - t) * 100)
 }
 
 /**

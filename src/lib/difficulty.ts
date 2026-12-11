@@ -37,10 +37,14 @@ type LegacySettings = Partial<DifficultySettings> & {
   badThreshold?: number
 }
 
-export function normalizeSettings(
-  partial: LegacySettings
-): DifficultySettings {
-  const merged = { ...DEFAULT_SETTINGS, ...partial }
+function stripUndefined<T extends object>(value: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, v]) => v !== undefined)
+  ) as Partial<T>
+}
+
+export function normalizeSettings(partial: LegacySettings): DifficultySettings {
+  const merged = { ...DEFAULT_SETTINGS, ...stripUndefined(partial) }
   let minDistance = clamp(merged.minDistance, 0.05, 0.9)
   let maxDistance = clamp(merged.maxDistance, 0.1, 0.95)
   if (minDistance > maxDistance) {
@@ -72,8 +76,7 @@ export function eloToSizeFraction(
 ): number {
   const t = (clampElo(elo) - ELO_MIN) / (ELO_MAX - ELO_MIN || 1)
   return (
-    settings.minDistance +
-    t * (settings.maxDistance - settings.minDistance)
+    settings.minDistance + t * (settings.maxDistance - settings.minDistance)
   )
 }
 
@@ -86,11 +89,7 @@ export function sizeFractionToElo(
   if (span <= 1e-9) {
     return ELO_DEFAULT
   }
-  const t = clamp(
-    (fraction - settings.minDistance) / span,
-    0,
-    1
-  )
+  const t = clamp((fraction - settings.minDistance) / span, 0, 1)
   return clampElo(ELO_MIN + t * (ELO_MAX - ELO_MIN))
 }
 
@@ -110,9 +109,6 @@ export function adaptElo(
   return { nextElo, change, delta }
 }
 
-export function distancePixels(
-  fraction: number,
-  shortSidePx: number
-): number {
+export function distancePixels(fraction: number, shortSidePx: number): number {
   return fraction * shortSidePx
 }

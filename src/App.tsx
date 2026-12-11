@@ -7,7 +7,11 @@ export function App() {
   const Exercise = exercise.Component
 
   return (
-    <Exercise activeId={exerciseId} onSelectExercise={setExerciseId} />
+    <Exercise
+      key={exerciseId}
+      activeId={exerciseId}
+      onSelectExercise={setExerciseId}
+    />
   )
 }
 

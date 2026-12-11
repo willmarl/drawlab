@@ -6,13 +6,22 @@ Adaptive drawing trainers. Practice fundamentals with scored freehand drills; di
 
 ## Exercises
 
-| # | Exercise | Link |
-| --- | --- | --- |
-| 01 | Straight line | [/#line](https://willmarl.github.io/drawlab/#line) |
-| 02 | Uneven square | [/#uneven-square](https://willmarl.github.io/drawlab/#uneven-square) |
-| 03 | Crossed square | [/#crossed-square](https://willmarl.github.io/drawlab/#crossed-square) |
-| 04 | Ellipse | [/#ellipse](https://willmarl.github.io/drawlab/#ellipse) |
-| 05 | Perspective ellipse | [/#perspective-ellipse](https://willmarl.github.io/drawlab/#perspective-ellipse) |
+Drills follow [drawabox](https://drawabox.com/) Lesson 1, in its order.
+
+| # | Section | Exercise | Link |
+| --- | --- | --- | --- |
+| 01 | Lines | Superimposed lines | [/#superimposed-lines](https://willmarl.github.io/drawlab/#superimposed-lines) |
+| 02 | Lines | Ghosted lines | [/#line](https://willmarl.github.io/drawlab/#line) |
+| 03 | Lines | Ghosted planes | [/#uneven-square](https://willmarl.github.io/drawlab/#uneven-square) |
+| 04 | Lines | Ghosted planes + diagonals | [/#crossed-square](https://willmarl.github.io/drawlab/#crossed-square) |
+| 05 | Ellipses | Tables of ellipses | [/#tables-of-ellipses](https://willmarl.github.io/drawlab/#tables-of-ellipses) |
+| 06 | Ellipses | Ellipse in a box (warmup) | [/#ellipse](https://willmarl.github.io/drawlab/#ellipse) |
+| 07 | Ellipses | Ellipses in planes | [/#perspective-ellipse](https://willmarl.github.io/drawlab/#perspective-ellipse) |
+| 08 | Ellipses | Funnels | [/#funnels](https://willmarl.github.io/drawlab/#funnels) |
+| 09 | Boxes | Plotted perspective | [/#plotted-perspective](https://willmarl.github.io/drawlab/#plotted-perspective) |
+| 10 | Boxes | Rough perspective | [/#rough-perspective](https://willmarl.github.io/drawlab/#rough-perspective) |
+
+Not drilled (no fixed target to score): rotated boxes, organic perspective, and Lesson 2 onward.
 
 ## Features
 
@@ -20,6 +29,10 @@ Adaptive drawing trainers. Practice fundamentals with scored freehand drills; di
 - Best-of-N attempts on the same dots; score adapts difficulty
 - Light / dark / system theme
 - Frontend only — settings in `localStorage`
+
+## Adding a drill
+
+Each drill is one `DrillDefinition` (`src/drill/types.ts`): how to spawn a target, accept and score strokes, and draw the target and guide. The shared trainer (`useDrillTrainer`) handles rounds, Elo, smudge rejection and storage; `DrillCanvas` handles input, sizing and the HUD. Register it in `src/exercises/registry.ts` and add its id to `ExerciseId`.
 
 ## Local development
 

@@ -1,4 +1,4 @@
-import { clamp, distance, type Point } from "@/lib/line-geometry"
+import { clamp, distance, isConvex, type Point } from "@/lib/line-geometry"
 
 /** A square and its inscribed circle after a perspective projection. */
 export type PerspectiveEllipse = {
@@ -55,26 +55,6 @@ function projectPlane(x: number, y: number, view: View): Point | null {
   return { x: p.x / z, y: p.y / z }
 }
 
-function isConvex(corners: Point[]): boolean {
-  let sign = 0
-  for (let i = 0; i < corners.length; i++) {
-    const a = corners[i]!
-    const b = corners[(i + 1) % corners.length]!
-    const c = corners[(i + 2) % corners.length]!
-    const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)
-    if (Math.abs(cross) < 1e-6) {
-      continue
-    }
-    const s = cross > 0 ? 1 : -1
-    if (sign === 0) {
-      sign = s
-    } else if (s !== sign) {
-      return false
-    }
-  }
-  return sign !== 0
-}
-
 function bounds(points: Point[]) {
   let minX = Infinity
   let minY = Infinity
@@ -97,17 +77,6 @@ function edgeTaper(corners: Point[]): number {
   const pair = (a: number, b: number) =>
     Math.max(a, b) / Math.max(1e-6, Math.min(a, b))
   return Math.max(pair(lens[0]!, lens[2]!), pair(lens[1]!, lens[3]!))
-}
-
-export function curveLength(curve: Point[]): number {
-  if (curve.length < 2) {
-    return 0
-  }
-  let total = 0
-  for (let i = 0; i < curve.length; i++) {
-    total += distance(curve[i]!, curve[(i + 1) % curve.length]!)
-  }
-  return total
 }
 
 export type SpawnPerspectiveOptions = {
