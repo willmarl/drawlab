@@ -21,6 +21,19 @@ import type {
 
 export type CanvasSize = { width: number; height: number }
 
+export type RoundResult = {
+  best: number
+  passed: boolean
+  eloBefore: number
+  eloAfter: number
+}
+
+export type TrainerOptions = {
+  /** Temporary settings (the placement test); never saved. */
+  overrides?: Partial<Pick<DifficultySettings, "attemptsPerRound" | "eloStep">>
+  onRoundEnd?: (round: RoundResult) => void
+}
+
 type TrainerState<T, R extends StrokeRecord> = {
   settings: DifficultySettings
   elo: number
@@ -52,13 +65,22 @@ export type DrillTrainer<T, R extends StrokeRecord> = TrainerState<T, R> & {
   endStroke: () => void
 }
 
+/** Saved settings with any temporary overrides on top. */
+function withOverrides(
+  settings: DifficultySettings,
+  overrides: TrainerOptions["overrides"]
+): DifficultySettings {
+  return { ...settings, ...overrides }
+}
+
 const MIN_CANVAS = 40
 const ROUND_PAUSE_MS = 900
 /** Ignore pointer jitter below this distance, px. */
 const MIN_STEP = 0.75
 
 export function useDrillTrainer<T, R extends StrokeRecord>(
-  def: DrillDefinition<T, R>
+  def: DrillDefinition<T, R>,
+  options: TrainerOptions = {}
 ): DrillTrainer<T, R> {
   const [state, setState] = useState<TrainerState<T, R>>(() => {
     const saved = loadDrillState(def.storageKey, def.defaults)
@@ -83,6 +105,10 @@ export function useDrillTrainer<T, R extends StrokeRecord>(
   const sizeRef = useRef<CanvasSize>({ width: 0, height: 0 })
   const smudgeTimer = useRef<number | null>(null)
   const advanceTimer = useRef<number | null>(null)
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
 
   const update = useCallback(
     (fn: (s: TrainerState<T, R>) => TrainerState<T, R>) => {
@@ -189,7 +215,10 @@ export function useDrillTrainer<T, R extends StrokeRecord>(
         const placementChanged = settings.centerDots !== s.settings.centerDots
         // Lowering attempts below what this round already used would lock input.
         const roundOverflow =
-          !s.advancing && s.attempts.length >= settings.attemptsPerRound
+          !s.advancing &&
+          s.attempts.length >=
+            withOverrides(settings, optionsRef.current.overrides)
+              .attemptsPerRound
         if (!placementChanged && !roundOverflow) {
           return next
         }
@@ -215,7 +244,9 @@ export function useDrillTrainer<T, R extends StrokeRecord>(
       if (
         !s.target ||
         s.advancing ||
-        s.attempts.length >= s.settings.attemptsPerRound
+        s.attempts.length >=
+          withOverrides(s.settings, optionsRef.current.overrides)
+            .attemptsPerRound
       ) {
         return
       }
@@ -278,14 +309,15 @@ export function useDrillTrainer<T, R extends StrokeRecord>(
       ...s.attempts,
       { strokes: current, score: def.scoreAttempt(current, ctx) },
     ]
-    const roundDone = attempts.length >= s.settings.attemptsPerRound
+    const settings = withOverrides(s.settings, optionsRef.current.overrides)
+    const roundDone = attempts.length >= settings.attemptsPerRound
     if (!roundDone) {
       update(() => ({ ...idle, current: [], attempts }))
       return
     }
 
     const best = Math.max(...attempts.map((a) => a.score.total))
-    const { nextElo, change, delta } = adaptElo(s.elo, best, s.settings)
+    const { nextElo, change, delta } = adaptElo(s.elo, best, settings)
     update(() => ({
       ...idle,
       current: [],
@@ -299,12 +331,30 @@ export function useDrillTrainer<T, R extends StrokeRecord>(
       advanceTimer.current = null
       update(spawn)
     }, ROUND_PAUSE_MS)
+    optionsRef.current.onRoundEnd?.({
+      best,
+      passed: best >= settings.passThreshold,
+      eloBefore: s.elo,
+      eloAfter: nextElo,
+    })
   }, [def, flashSmudge, spawn, update])
+
+  // Overrides switching on or off mid-round would break the round's count.
+  const overridesKey = JSON.stringify(options.overrides ?? null)
+  const lastOverrides = useRef(overridesKey)
+  useEffect(() => {
+    if (lastOverrides.current === overridesKey) {
+      return
+    }
+    lastOverrides.current = overridesKey
+    update((s) => spawn({ ...s, lastChange: null, lastEloDelta: null }))
+  }, [overridesKey, spawn, update])
 
   const lastAttempt = state.attempts[state.attempts.length - 1] ?? null
 
   return {
     ...state,
+    settings: withOverrides(state.settings, options.overrides),
     attemptIndex: state.attempts.length,
     bestScore: state.attempts.length
       ? Math.max(...state.attempts.map((a) => a.score.total))

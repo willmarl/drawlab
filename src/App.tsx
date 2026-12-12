@@ -1,5 +1,6 @@
 import { useHashExercise } from "@/app/useHashExercise"
 import { getExercise } from "@/exercises/registry"
+import { PracticeProvider } from "@/practice/PracticeProvider"
 
 export function App() {
   const { exerciseId, setExerciseId } = useHashExercise()
@@ -7,11 +8,13 @@ export function App() {
   const Exercise = exercise.Component
 
   return (
-    <Exercise
-      key={exerciseId}
-      activeId={exerciseId}
-      onSelectExercise={setExerciseId}
-    />
+    <PracticeProvider exerciseId={exerciseId} onNavigate={setExerciseId}>
+      <Exercise
+        key={exerciseId}
+        activeId={exerciseId}
+        onSelectExercise={setExerciseId}
+      />
+    </PracticeProvider>
   )
 }
 

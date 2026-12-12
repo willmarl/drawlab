@@ -2,6 +2,7 @@ import { useState } from "react"
 
 import { AppShell } from "@/app/AppShell"
 import type { ExerciseId, ExerciseMeta } from "@/exercises/types"
+import { usePractice } from "@/practice/context"
 
 import { DrillCanvas } from "./DrillCanvas"
 import { DrillDemoDialog } from "./DrillDemoDialog"
@@ -24,7 +25,12 @@ export function DrillExercise<T, R extends StrokeRecord>({
   meta: ExerciseMeta
   def: DrillDefinition<T, R>
 }) {
-  const trainer = useDrillTrainer(def)
+  const practice = usePractice()
+  const trainer = useDrillTrainer(def, practice.trainerOptions(meta.id))
+  const inPlacement =
+    practice.session?.kind === "placement" &&
+    !practice.session.done &&
+    practice.onBlock
   const { elo, lastEloDelta, attemptIndex, settings } = trainer
   // First visit to an exercise opens its example; after that it's a button.
   const [demoOpen, setDemoOpen] = useState(() => isDemoUnseen(meta.id))
@@ -60,6 +66,7 @@ export function DrillExercise<T, R extends StrokeRecord>({
           trainer={trainer}
           drawaboxUrl={meta.drawaboxUrl}
           onShowExample={showExample}
+          inPlacement={inPlacement}
         />
       }
     >

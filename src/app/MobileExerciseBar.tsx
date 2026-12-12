@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import type { ExerciseId } from "@/exercises/types"
 import { getExerciseMeta } from "@/exercises/registry"
+import { PracticeCard } from "@/practice/PracticeCard"
 
 type MobileExerciseBarProps = {
   activeId: ExerciseId
@@ -66,7 +67,8 @@ export function MobileExerciseBar({
         </div>
       </div>
       {open ? (
-        <div className="border-t border-border bg-sidebar px-3 py-3">
+        <div className="max-h-[75svh] space-y-3 overflow-y-auto border-t border-border bg-sidebar px-3 py-3">
+          <PracticeCard />
           <ExerciseNav
             activeId={activeId}
             onSelect={(id) => {

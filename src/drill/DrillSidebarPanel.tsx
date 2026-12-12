@@ -31,12 +31,15 @@ export function DrillSidebarPanel<T, R extends StrokeRecord>({
   trainer,
   drawaboxUrl,
   onShowExample,
+  inPlacement = false,
 }: {
   id: string
   def: DrillDefinition<T, R>
   trainer: DrillTrainer<T, R>
   drawaboxUrl?: string
   onShowExample: () => void
+  /** Placement test runs on fixed rules: hide the knobs. */
+  inPlacement?: boolean
 }) {
   const { settings, lastScore, lastChange } = trainer
   return (
@@ -103,12 +106,20 @@ export function DrillSidebarPanel<T, R extends StrokeRecord>({
 
       <Separator />
 
-      <TrainingControls
-        settings={settings}
-        onSettingsChange={trainer.setSettings}
-        sizeLabel={def.copy.sizeLabel}
-        idPrefix={id}
-      />
+      {inPlacement ? (
+        <p className="text-xs text-muted-foreground">
+          Placement test: one attempt per round and bigger Elo jumps, so this
+          drill finds your level quickly. Your own settings come back
+          afterwards.
+        </p>
+      ) : (
+        <TrainingControls
+          settings={settings}
+          onSettingsChange={trainer.setSettings}
+          sizeLabel={def.copy.sizeLabel}
+          idPrefix={id}
+        />
+      )}
 
       <div className="mt-auto space-y-2 pt-4 text-[11px] leading-relaxed text-muted-foreground">
         <p>

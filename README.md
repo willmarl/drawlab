@@ -27,8 +27,12 @@ Not drilled (no fixed target to score): rotated boxes, organic perspective, and 
 
 - Sidebar exercise switcher (hash deep-links)
 - Best-of-N attempts on the same dots; score adapts difficulty
+- Animated example per drill, and a finished-result icon in the list
+- **Placement test**: two one-attempt rounds per drill with big Elo jumps, so every drill starts near your level (about 5 minutes)
+- **Daily practice**: pick 5–30 minutes; the planner gives each drill about 2.5 minutes and chooses which ones, Anki-style. A drill comes back 1, 2, 4… up to 14 days later each time a day's practice holds or raises its Elo, and tomorrow if it drops. Never-practised and struggling drills come first. Every finished round is logged, free practice included.
+- **Progress file**: export everything to a JSON file and import it on another browser or device (no accounts)
 - Light / dark / system theme
-- Frontend only — settings in `localStorage`
+- Frontend only — progress in `localStorage`
 
 ## Adding a drill
 

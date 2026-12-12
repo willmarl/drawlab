@@ -5,6 +5,8 @@ import { MobileExerciseBar } from "@/app/MobileExerciseBar"
 import { ThemeToggle } from "@/components/theme-toggle"
 import type { ExerciseId } from "@/exercises/types"
 import { getExerciseMeta } from "@/exercises/registry"
+import { PracticeBar } from "@/practice/PracticeBar"
+import { PracticeCard } from "@/practice/PracticeCard"
 import { cn } from "cn"
 
 type AppShellProps = {
@@ -45,6 +47,8 @@ export function AppShell({
           <ThemeToggle />
         </div>
 
+        <PracticeCard />
+
         <ExerciseNav activeId={activeId} onSelect={onSelectExercise} />
 
         {sidebarPanel}
@@ -58,6 +62,7 @@ export function AppShell({
           onNewPoints={onNewPoints}
           onShowExample={onShowExample}
         />
+        <PracticeBar />
         {children}
       </main>
     </div>
