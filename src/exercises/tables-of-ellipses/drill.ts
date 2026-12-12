@@ -1,3 +1,4 @@
+import { closedStroke } from "@/drill/demo"
 import type { DrillDefinition, StrokeRecord } from "@/drill/types"
 import {
   average,
@@ -155,6 +156,8 @@ export const tablesOfEllipsesDrill: DrillDefinition<Row, TableRecord> = {
   isAttemptComplete: (current, row) =>
     current.length >= row.count + 2 ||
     row.length - nextCenter(row, current) < row.halfExtent * 0.5,
+  demoStroke: (row, current) =>
+    closedStroke(ellipseAt(row, nextCenter(row, current), 0)),
   scoreAttempt: (strokes) => {
     const scores = strokes.map((r) => r.score)
     return {

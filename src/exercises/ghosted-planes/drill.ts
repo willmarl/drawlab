@@ -1,3 +1,4 @@
+import { densify } from "@/drill/demo"
 import type { DrillDefinition, StrokeRecord } from "@/drill/types"
 import { average } from "@/lib/curve-scoring"
 import { distance, type LineSegment, type Point } from "@/lib/line-geometry"
@@ -70,6 +71,16 @@ function planesDrill(
     return { kind: "cross" as const, done: crosses, of: CROSSES }
   }
 
+  const openSegments = (target: Quad, current: PlaneRecord[]) => {
+    const step = needed(current)
+    const segments =
+      step.kind === "side" ? quadEdges(target) : quadDiagonals(target)
+    const used = new Set(
+      current.filter((r) => r.kind === step.kind).map((r) => r.index)
+    )
+    return { step, segments, used }
+  }
+
   return {
     storageKey: withDiagonals
       ? "drawlab.crossed-square.v1"
@@ -87,12 +98,7 @@ function planesDrill(
       spawnUnevenQuad(width, height, sizePx, { centered }),
     anchors: (q) => q.corners,
     acceptStroke: (stroke, current, { target, shortSide }) => {
-      const step = needed(current)
-      const segments =
-        step.kind === "side" ? quadEdges(target) : quadDiagonals(target)
-      const used = new Set(
-        current.filter((r) => r.kind === step.kind).map((r) => r.index)
-      )
+      const { step, segments, used } = openSegments(target, current)
       const open = segments.filter((_, i) => !used.has(i))
       const idealLength =
         step.kind === "side"
@@ -117,6 +123,11 @@ function planesDrill(
     },
     isAttemptComplete: (current) =>
       current.length >= SIDES + (withDiagonals ? CROSSES : 0),
+    demoStroke: (target, current) => {
+      const { segments, used } = openSegments(target, current)
+      const seg = segments.find((_, i) => !used.has(i))
+      return seg ? densify([seg.start, seg.end]) : null
+    },
     scoreAttempt: (strokes) => {
       const of = (kind: SegmentKind) =>
         strokes.filter((r) => r.kind === kind).map((r) => r.score)

@@ -1,9 +1,13 @@
+import { useState } from "react"
+
 import { AppShell } from "@/app/AppShell"
 import type { ExerciseId, ExerciseMeta } from "@/exercises/types"
 
 import { DrillCanvas } from "./DrillCanvas"
+import { DrillDemoDialog } from "./DrillDemoDialog"
 import { DrillSidebarPanel } from "./DrillSidebarPanel"
 import type { DrillDefinition, StrokeRecord } from "./types"
+import { isDemoUnseen, markDemoSeen } from "./storage"
 import { useDrillTrainer } from "./useDrillTrainer"
 
 export type ExerciseProps = {
@@ -22,6 +26,15 @@ export function DrillExercise<T, R extends StrokeRecord>({
 }) {
   const trainer = useDrillTrainer(def)
   const { elo, lastEloDelta, attemptIndex, settings } = trainer
+  // First visit to an exercise opens its example; after that it's a button.
+  const [demoOpen, setDemoOpen] = useState(() => isDemoUnseen(meta.id))
+  const setDemo = (open: boolean) => {
+    setDemoOpen(open)
+    if (!open) {
+      markDemoSeen(meta.id)
+    }
+  }
+  const showExample = () => setDemo(true)
 
   const delta = lastEloDelta
     ? lastEloDelta > 0
@@ -39,12 +52,14 @@ export function DrillExercise<T, R extends StrokeRecord>({
       onSelectExercise={onSelectExercise}
       mobileStatus={mobileStatus}
       onNewPoints={trainer.newTarget}
+      onShowExample={showExample}
       sidebarPanel={
         <DrillSidebarPanel
           id={meta.id}
           def={def}
           trainer={trainer}
           drawaboxUrl={meta.drawaboxUrl}
+          onShowExample={showExample}
         />
       }
     >
@@ -52,6 +67,13 @@ export function DrillExercise<T, R extends StrokeRecord>({
         def={def}
         trainer={trainer}
         className="border-0 md:m-3 md:rounded-none md:border md:border-border"
+      />
+      <DrillDemoDialog
+        open={demoOpen}
+        onOpenChange={setDemo}
+        meta={meta}
+        def={def}
+        elo={elo}
       />
     </AppShell>
   )

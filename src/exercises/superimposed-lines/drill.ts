@@ -1,3 +1,4 @@
+import { densify } from "@/drill/demo"
 import type { DrillDefinition, StrokeRecord } from "@/drill/types"
 import {
   distPointToSeg,
@@ -150,6 +151,7 @@ export const superimposedLinesDrill: DrillDefinition<GuidePath, TraceRecord> = {
     }
   },
   isAttemptComplete: (current) => current.length >= 1,
+  demoStroke: (target) => densify(target.points),
   scoreAttempt: ([r]) => ({
     total: r!.total,
     parts: [

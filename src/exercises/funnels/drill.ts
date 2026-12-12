@@ -1,3 +1,4 @@
+import { closedStroke } from "@/drill/demo"
 import type { DrillDefinition, StrokeRecord } from "@/drill/types"
 import {
   average,
@@ -167,6 +168,11 @@ export const funnelsDrill: DrillDefinition<Funnel, FunnelRecord> = {
     }
   },
   isAttemptComplete: (current, target) => current.length >= target.slots.length,
+  demoStroke: (target, current) => {
+    const used = new Set(current.map((r) => r.slot))
+    const slot = target.slots.find((_, i) => !used.has(i))
+    return slot ? closedStroke(slot.curve) : null
+  },
   scoreAttempt: (strokes) => {
     const scores = strokes.map((r) => r.score)
     return {

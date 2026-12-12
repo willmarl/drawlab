@@ -35,13 +35,19 @@ export function ExerciseNav({
                       type="button"
                       onClick={() => onSelect(exercise.id)}
                       className={cn(
-                        "flex w-full items-baseline gap-2 border border-transparent px-2 py-1.5 text-left text-sm transition-colors",
+                        "flex w-full items-center gap-2.5 border border-transparent px-2 py-1 text-left text-sm transition-colors",
                         active
                           ? "border-border bg-background text-foreground"
                           : "text-muted-foreground hover:bg-background/60 hover:text-foreground"
                       )}
                       aria-current={active ? "page" : undefined}
                     >
+                      <exercise.Icon
+                        className={cn(
+                          "size-8 shrink-0 transition-opacity",
+                          active ? "opacity-100" : "opacity-75"
+                        )}
+                      />
                       <span className="font-mono text-[11px] tabular-nums opacity-70">
                         {exercise.number}
                       </span>

@@ -74,6 +74,11 @@ export type DrillDefinition<T, R extends StrokeRecord> = {
   ) => StrokeOutcome<R>
   isAttemptComplete: (current: R[], target: T) => boolean
   scoreAttempt: (strokes: R[], ctx: DrillContext<T>) => Score
+  /**
+   * A perfect stroke for the next step of the attempt, or null when there is
+   * none. The example replays these, and the sidebar icon shows them finished.
+   */
+  demoStroke: (target: T, current: R[]) => Point[] | null
   /** Step readout such as "Side 2 / 4". */
   progress?: (current: R[], target: T) => string | null
   /** Drawn under the strokes (e.g. a ruler line to trace). */

@@ -58,3 +58,30 @@ export function saveDrillState(key: string, state: PersistedState): void {
     // storage full or blocked: progress just won't persist
   }
 }
+
+const SEEN_KEY = "drawlab.demo-seen.v1"
+
+function readSeen(): string[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]") as unknown
+    return Array.isArray(raw) ? raw.filter((v) => typeof v === "string") : []
+  } catch {
+    return []
+  }
+}
+
+/** True until the example for this exercise has been closed once. */
+export function isDemoUnseen(id: string): boolean {
+  return !readSeen().includes(id)
+}
+
+export function markDemoSeen(id: string): void {
+  try {
+    const seen = readSeen()
+    if (!seen.includes(id)) {
+      localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, id]))
+    }
+  } catch {
+    // storage blocked: the example just shows again next time
+  }
+}

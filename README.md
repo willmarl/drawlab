@@ -32,7 +32,7 @@ Not drilled (no fixed target to score): rotated boxes, organic perspective, and 
 
 ## Adding a drill
 
-Each drill is one `DrillDefinition` (`src/drill/types.ts`): how to spawn a target, accept and score strokes, and draw the target and guide. The shared trainer (`useDrillTrainer`) handles rounds, Elo, smudge rejection and storage; `DrillCanvas` handles input, sizing and the HUD. Register it in `src/exercises/registry.ts` and add its id to `ExerciseId`.
+Each drill is one `DrillDefinition` (`src/drill/types.ts`): how to spawn a target, accept and score strokes, and draw the target and guide. The shared trainer (`useDrillTrainer`) handles rounds, Elo, smudge rejection and storage; `DrillCanvas` handles input, sizing and the HUD. It also gives `demoStroke`, a perfect stroke for each step: the "Watch an example" dialog (shown automatically the first time an exercise opens) replays those strokes, and the exercise list draws them finished as the exercise's icon. Register it in `src/exercises/registry.ts`, optionally with an icon seed that gives a readable target, and add its id to `ExerciseId`.
 
 ## Local development
 

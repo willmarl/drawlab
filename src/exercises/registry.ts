@@ -1,6 +1,8 @@
 import { createElement, type ComponentType } from "react"
 
+import type { IconSpec } from "@/drill/demo"
 import { DrillExercise, type ExerciseProps } from "@/drill/DrillExercise"
+import { DrillIcon } from "@/drill/DrillIcon"
 import type { DrillDefinition, StrokeRecord } from "@/drill/types"
 import { ellipseDrill } from "@/exercises/ellipse/drill"
 import { funnelsDrill } from "@/exercises/funnels/drill"
@@ -20,22 +22,30 @@ import type { ExerciseGroup, ExerciseId, ExerciseMeta } from "@/exercises/types"
 
 export type ExerciseEntry = ExerciseMeta & {
   Component: ComponentType<ExerciseProps>
+  /** Finished example, for the exercise list. */
+  Icon: ComponentType<{ className?: string }>
 }
 
 const LESSON_1 = "https://drawabox.com/lesson/1"
 
-/** Bind a drill definition to its metadata as a plain exercise component. */
+/**
+ * Bind a drill definition to its metadata as plain components. `icon` picks
+ * the seed (and Elo) of the target drawn in the list icon.
+ */
 function drill<T, R extends StrokeRecord>(
   meta: Omit<ExerciseMeta, "number">,
-  def: DrillDefinition<T, R>
+  def: DrillDefinition<T, R>,
+  icon: IconSpec = {}
 ): Omit<ExerciseEntry, "number"> {
   const Component = (props: ExerciseProps) =>
     createElement(DrillExercise<T, R>, {
       ...props,
-      meta: { ...meta, number: "" },
+      meta: getExerciseMeta(meta.id),
       def,
     })
-  return { ...meta, Component }
+  const Icon = ({ className }: { className?: string }) =>
+    createElement(DrillIcon<T, R>, { def, spec: icon, className })
+  return { ...meta, Component, Icon }
 }
 
 /** In drawabox order. */
@@ -48,7 +58,8 @@ const ENTRIES = [
       group: "Lines",
       drawaboxUrl: `${LESSON_1}/superimposedlines`,
     },
-    superimposedLinesDrill
+    superimposedLinesDrill,
+    { seed: 1, elo: 4000 }
   ),
   drill(
     {
@@ -58,7 +69,8 @@ const ENTRIES = [
       group: "Lines",
       drawaboxUrl: `${LESSON_1}/ghostedlines`,
     },
-    lineDrill
+    lineDrill,
+    { seed: 4 }
   ),
   drill(
     {
@@ -68,7 +80,8 @@ const ENTRIES = [
       group: "Lines",
       drawaboxUrl: `${LESSON_1}/ghostedplanes`,
     },
-    unevenSquareDrill
+    unevenSquareDrill,
+    { seed: 1 }
   ),
   drill(
     {
@@ -78,7 +91,8 @@ const ENTRIES = [
       group: "Lines",
       drawaboxUrl: `${LESSON_1}/ghostedplanes`,
     },
-    crossedSquareDrill
+    crossedSquareDrill,
+    { seed: 1 }
   ),
   drill(
     {
@@ -88,7 +102,8 @@ const ENTRIES = [
       group: "Ellipses",
       drawaboxUrl: `${LESSON_1}/tablesofellipses`,
     },
-    tablesOfEllipsesDrill
+    tablesOfEllipsesDrill,
+    { seed: 3 }
   ),
   drill(
     {
@@ -98,7 +113,8 @@ const ENTRIES = [
       group: "Ellipses",
       drawaboxUrl: `${LESSON_1}/tablesofellipses`,
     },
-    ellipseDrill
+    ellipseDrill,
+    { seed: 2 }
   ),
   drill(
     {
@@ -108,7 +124,8 @@ const ENTRIES = [
       group: "Ellipses",
       drawaboxUrl: `${LESSON_1}/ellipsesinplanes`,
     },
-    perspectiveEllipseDrill
+    perspectiveEllipseDrill,
+    { seed: 4 }
   ),
   drill(
     {
@@ -118,7 +135,8 @@ const ENTRIES = [
       group: "Ellipses",
       drawaboxUrl: `${LESSON_1}/funnels`,
     },
-    funnelsDrill
+    funnelsDrill,
+    { seed: 4 }
   ),
   drill(
     {
@@ -128,7 +146,8 @@ const ENTRIES = [
       group: "Boxes",
       drawaboxUrl: `${LESSON_1}/plottedperspective`,
     },
-    plottedPerspectiveDrill
+    plottedPerspectiveDrill,
+    { seed: 2 }
   ),
   drill(
     {
@@ -138,7 +157,8 @@ const ENTRIES = [
       group: "Boxes",
       drawaboxUrl: `${LESSON_1}/roughperspective`,
     },
-    roughPerspectiveDrill
+    roughPerspectiveDrill,
+    { seed: 19 }
   ),
 ]
 

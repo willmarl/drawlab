@@ -1,3 +1,4 @@
+import { closedStroke } from "@/drill/demo"
 import type { DrillDefinition, StrokeRecord } from "@/drill/types"
 import {
   isMeaningfulLoop,
@@ -37,6 +38,7 @@ export const perspectiveEllipseDrill: DrillDefinition<
     }
   },
   isAttemptComplete: (current) => current.length >= 1,
+  demoStroke: (target) => closedStroke(target.curve),
   scoreAttempt: ([r]) => ({
     total: r!.score.total,
     parts: loopParts(r!.score),

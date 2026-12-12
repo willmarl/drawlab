@@ -13,6 +13,7 @@ type AppShellProps = {
   sidebarPanel: ReactNode
   mobileStatus: string
   onNewPoints: () => void
+  onShowExample: () => void
   children: ReactNode
 }
 
@@ -22,6 +23,7 @@ export function AppShell({
   sidebarPanel,
   mobileStatus,
   onNewPoints,
+  onShowExample,
   children,
 }: AppShellProps) {
   const meta = getExerciseMeta(activeId)
@@ -54,6 +56,7 @@ export function AppShell({
           onSelect={onSelectExercise}
           statusText={mobileStatus}
           onNewPoints={onNewPoints}
+          onShowExample={onShowExample}
         />
         {children}
       </main>

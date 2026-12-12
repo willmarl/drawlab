@@ -16,12 +16,10 @@ import { SmudgeFlash } from "@/components/exercise/SmudgeFlash"
 import type { Point } from "@/lib/line-geometry"
 import { cn } from "cn"
 
-import { createPen, readPalette } from "./pen"
+import { canvasSurface, createPen, paintPaper, readPalette } from "./pen"
 import { formatScoreParts } from "./format"
 import type { DrillDefinition, StrokeRecord } from "./types"
 import type { DrillTrainer } from "./useDrillTrainer"
-
-const GRID_STEP = 40
 
 /** Re-render when the light/dark class on <html> flips. */
 function useThemeVersion(): number {
@@ -108,23 +106,9 @@ export function DrillCanvas<T, R extends StrokeRecord>({
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-    const pen = createPen(ctx, readPalette(), width, height)
+    const pen = createPen(canvasSurface(ctx), readPalette(), width, height)
     const { palette } = pen
-
-    ctx.fillStyle = palette.bg
-    ctx.fillRect(0, 0, width, height)
-    ctx.strokeStyle = palette.grid
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    for (let x = GRID_STEP; x < width; x += GRID_STEP) {
-      ctx.moveTo(x, 0)
-      ctx.lineTo(x, height)
-    }
-    for (let y = GRID_STEP; y < height; y += GRID_STEP) {
-      ctx.moveTo(0, y)
-      ctx.lineTo(width, y)
-    }
-    ctx.stroke()
+    paintPaper(ctx, palette, width, height)
 
     if (!target) {
       return

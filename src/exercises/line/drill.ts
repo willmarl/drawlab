@@ -1,3 +1,4 @@
+import { densify } from "@/drill/demo"
 import type { DrillDefinition, StrokeRecord } from "@/drill/types"
 import { distance, spawnPoints, type LineSegment } from "@/lib/line-geometry"
 import { scoreStroke, type ScoreBreakdown } from "@/lib/scoring"
@@ -31,6 +32,7 @@ export const lineDrill: DrillDefinition<LineSegment, LineRecord> = {
     }
   },
   isAttemptComplete: (current) => current.length >= 1,
+  demoStroke: (t) => densify([t.start, t.end]),
   scoreAttempt: ([r]) => ({
     total: r!.score.total,
     parts: [

@@ -1,3 +1,4 @@
+import { densify, towards } from "@/drill/demo"
 import type { DrillDefinition, StrokeRecord } from "@/drill/types"
 import { average, scoreFromError } from "@/lib/curve-scoring"
 import {
@@ -243,6 +244,17 @@ function perspectiveDrill(
       }
     },
     isAttemptComplete: (current, scene) => current.length >= scene.edges.length,
+    demoStroke: (scene, current) => {
+      const used = new Set(current.map((r) => r.edge))
+      const edge = scene.edges.find((_, i) => !used.has(i))
+      if (!edge) {
+        return null
+      }
+      const corner = scene.corners[edge.corner]!
+      // Plotted lines run all the way to the VP; rough ones just head there.
+      const reach = kind === "plotted" ? 1 : 0.45
+      return densify([corner, towards(corner, scene.vps[edge.vp]!, reach)])
+    },
     scoreAttempt: (strokes) => ({
       total: average(strokes.map((r) => r.total)),
       parts: [

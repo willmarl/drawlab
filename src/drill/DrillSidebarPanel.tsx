@@ -1,3 +1,4 @@
+import { RiPlayCircleLine } from "@remixicon/react"
 import type { ReactNode } from "react"
 
 import { TrainingControls, pct } from "@/components/exercise/TrainingControls"
@@ -29,15 +30,22 @@ export function DrillSidebarPanel<T, R extends StrokeRecord>({
   def,
   trainer,
   drawaboxUrl,
+  onShowExample,
 }: {
   id: string
   def: DrillDefinition<T, R>
   trainer: DrillTrainer<T, R>
   drawaboxUrl?: string
+  onShowExample: () => void
 }) {
   const { settings, lastScore, lastChange } = trainer
   return (
     <>
+      <Button type="button" variant="secondary" onClick={onShowExample}>
+        <RiPlayCircleLine data-icon="inline-start" />
+        Watch an example
+      </Button>
+
       <div className="rounded-none border border-sidebar-border bg-background/40 p-3 text-xs">
         <Row label="Elo">
           <span className="text-sm font-semibold">{trainer.elo}</span>
