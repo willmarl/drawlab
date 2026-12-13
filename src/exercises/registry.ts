@@ -1,5 +1,7 @@
 import { createElement, type ComponentType } from "react"
 
+import { AttemptReplay } from "@/drill/AttemptReplay"
+import { AttemptThumb } from "@/drill/AttemptThumb"
 import type { IconSpec } from "@/drill/demo"
 import { DrillExercise, type ExerciseProps } from "@/drill/DrillExercise"
 import { DrillIcon } from "@/drill/DrillIcon"
@@ -19,12 +21,19 @@ import { perspectiveEllipseDrill } from "@/exercises/perspective-ellipse/drill"
 import { superimposedLinesDrill } from "@/exercises/superimposed-lines/drill"
 import { tablesOfEllipsesDrill } from "@/exercises/tables-of-ellipses/drill"
 import type { ExerciseGroup, ExerciseId, ExerciseMeta } from "@/exercises/types"
+import type { StoredAttempt } from "@/practice/archive"
 
 export type ExerciseEntry = ExerciseMeta & {
   Component: ComponentType<ExerciseProps>
   /** Finished example, for the exercise list. */
   Icon: ComponentType<{ className?: string }>
+  /** A saved attempt as a small picture. */
+  Thumb: ComponentType<AttemptProps>
+  /** A saved attempt played back. */
+  Replay: ComponentType<AttemptProps>
 }
+
+type AttemptProps = { attempt: StoredAttempt; className?: string }
 
 const LESSON_1 = "https://drawabox.com/lesson/1"
 
@@ -45,7 +54,11 @@ function drill<T, R extends StrokeRecord>(
     })
   const Icon = ({ className }: { className?: string }) =>
     createElement(DrillIcon<T, R>, { def, spec: icon, className })
-  return { ...meta, Component, Icon }
+  const Thumb = (props: AttemptProps) =>
+    createElement(AttemptThumb<T, R>, { def, ...props })
+  const Replay = (props: AttemptProps) =>
+    createElement(AttemptReplay<T, R>, { def, ...props })
+  return { ...meta, Component, Icon, Thumb, Replay }
 }
 
 /** In drawabox order. */

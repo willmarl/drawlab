@@ -26,6 +26,13 @@ export type RoundResult = {
   passed: boolean
   eloBefore: number
   eloAfter: number
+  /** The round's best attempt, for the collage and replays. */
+  attempt: {
+    target: unknown
+    strokes: Point[][]
+    width: number
+    height: number
+  }
 }
 
 export type TrainerOptions = {
@@ -316,7 +323,10 @@ export function useDrillTrainer<T, R extends StrokeRecord>(
       return
     }
 
-    const best = Math.max(...attempts.map((a) => a.score.total))
+    const bestAttempt = attempts.reduce((a, b) =>
+      b.score.total > a.score.total ? b : a
+    )
+    const best = bestAttempt.score.total
     const { nextElo, change, delta } = adaptElo(s.elo, best, settings)
     update(() => ({
       ...idle,
@@ -336,6 +346,12 @@ export function useDrillTrainer<T, R extends StrokeRecord>(
       passed: best >= settings.passThreshold,
       eloBefore: s.elo,
       eloAfter: nextElo,
+      attempt: {
+        target: s.target,
+        strokes: bestAttempt.strokes.map((r) => r.stroke),
+        width: sizeRef.current.width,
+        height: sizeRef.current.height,
+      },
     })
   }, [def, flashSmudge, spawn, update])
 

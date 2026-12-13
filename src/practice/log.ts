@@ -22,7 +22,7 @@ export type PracticeLog = {
 
 const KEY = "drawlab.practice-log.v1"
 /** Rounds kept per drill; scheduling only looks at the recent ones. */
-const KEEP = 300
+const KEEP = 1000
 
 export function emptyLog(): PracticeLog {
   return { v: 1, rounds: {}, seconds: {} }

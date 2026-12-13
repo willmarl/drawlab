@@ -204,9 +204,9 @@ export function DrillCanvas<T, R extends StrokeRecord>({
     return { x: event.clientX - rect.left, y: event.clientY - rect.top }
   }
 
-  /** Screen point → drill space, with pen pressure when there is any. */
+  /** Screen point → drill space, with its time and any pen pressure. */
   const toInk = (event: ReactPointerEvent<HTMLCanvasElement>): InkPoint => {
-    const p = view.toDrill(toLocal(event))
+    const p = { ...view.toDrill(toLocal(event)), t: event.timeStamp }
     return event.pointerType === "pen" && event.pressure > 0
       ? { ...p, p: event.pressure }
       : p

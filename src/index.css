@@ -46,6 +46,9 @@
     --guide: oklch(0.65 0.19 40 / 55%);
     --grid-line: oklch(0.22 0.01 50 / 6%);
     --label-muted: oklch(0.55 0.02 50);
+    /* Chart series, checked for colour-blind separation on this surface */
+    --series-1: #257de0;
+    --series-2: #f47230;
 }
 
 .dark {
@@ -87,6 +90,8 @@
     --guide: oklch(0.72 0.17 45 / 55%);
     --grid-line: oklch(0.95 0.01 80 / 6%);
     --label-muted: oklch(0.7 0.02 50);
+    --series-1: #338ced;
+    --series-2: #e76624;
 }
 
 @theme inline {

@@ -31,7 +31,9 @@ Not drilled (no fixed target to score): rotated boxes, organic perspective, and 
 - **Placement test**: two one-attempt rounds per drill with big Elo jumps, so every drill starts near your level (about 5 minutes)
 - **Daily practice**: pick 5–30 minutes; the planner gives each drill about 2.5 minutes and chooses which ones, Anki-style. A drill comes back 1, 2, 4… up to 14 days later each time a day's practice holds or raises its Elo, and tomorrow if it drops. Never-practised and struggling drills come first. Every finished round is logged, free practice included.
 - **Tablet comforts**: rotate the pad view (canvas buttons, sidebar slider, or Krita's <kbd>4</kbd> / <kbd>6</kbd> / <kbd>5</kbd>), mirror it (<kbd>M</kbd>), pressure-width strokes, pen-only input as palm rejection, and <kbd>N</kbd> for a new target. Rotation turns the view, not the target, so scoring is unchanged; your strokes are mapped back before scoring.
-- **Progress file**: export everything to a JSON file and import it on another browser or device (no accounts)
+- **Progress charts**: Elo and best score per round for each drill, practice minutes per day, and a table of every drill, filtered to 7 days, 30 days or all time
+- **Attempt collage and replays**: the best attempt of every round is saved (up to 300 per drill, in IndexedDB); browse them as a grid of thumbnails and play any one back at the speed you drew it, with the ideal answer on top if you want
+- **Progress file**: export everything to a JSON file and import it on another browser or device (no accounts), saved attempts included
 - Light / dark / system theme
 - Frontend only — progress in `localStorage`
 

@@ -1,7 +1,9 @@
-import { useMemo, useRef } from "react"
+import { RiLineChartLine } from "@remixicon/react"
+import { useMemo, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { EXERCISES } from "@/exercises/registry"
+import { ProgressDialog } from "@/progress/ProgressDialog"
 import { cn } from "cn"
 
 import { downloadBackup, parseBackup, restoreBackup } from "./backup"
@@ -113,8 +115,27 @@ export function PracticeCard({ className }: { className?: string }) {
         </>
       )}
 
+      <ProgressButton />
       <BackupRow />
     </section>
+  )
+}
+
+function ProgressButton() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        onClick={() => setOpen(true)}
+      >
+        <RiLineChartLine data-icon="inline-start" />
+        View progress
+      </Button>
+      <ProgressDialog open={open} onOpenChange={setOpen} />
+    </>
   )
 }
 
@@ -127,11 +148,14 @@ function BackupRow() {
       const when = backup.exportedAt
         ? new Date(backup.exportedAt).toLocaleString()
         : "an unknown date"
+      const saved = backup.attempts.length
       const ok = window.confirm(
-        `Replace all progress in this browser with the backup from ${when}? Your current progress here will be overwritten.`
+        `Replace all progress in this browser with the backup from ${when}` +
+          ` (${saved.toLocaleString()} saved attempt${saved === 1 ? "" : "s"})?` +
+          " Your current progress here will be overwritten."
       )
       if (ok) {
-        restoreBackup(backup)
+        await restoreBackup(backup)
         window.location.reload()
       }
     } catch (err) {
@@ -142,7 +166,16 @@ function BackupRow() {
   return (
     <div className="flex items-center gap-1 border-t border-sidebar-border pt-2 text-muted-foreground">
       <span className="mr-auto">Progress file</span>
-      <Button type="button" size="xs" variant="ghost" onClick={downloadBackup}>
+      <Button
+        type="button"
+        size="xs"
+        variant="ghost"
+        onClick={() => {
+          downloadBackup().catch((err: unknown) =>
+            window.alert(err instanceof Error ? err.message : String(err))
+          )
+        }}
+      >
         Export
       </Button>
       <Button

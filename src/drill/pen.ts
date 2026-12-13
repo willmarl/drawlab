@@ -63,8 +63,11 @@ export type Surface = {
   text: (text: string, p: Point, color: string) => void
 }
 
-/** A stroke point; `p` is pen pressure (0–1) when the pen reported it. */
-export type InkPoint = Point & { p?: number }
+/**
+ * A stroke point. `p` is pen pressure (0–1) when the pen reported it; `t` is
+ * when it was drawn, in ms (for replays).
+ */
+export type InkPoint = Point & { p?: number; t?: number }
 
 /** Small drawing helper so drills describe what to draw, not how. */
 export type Pen = {

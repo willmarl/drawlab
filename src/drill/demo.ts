@@ -89,13 +89,15 @@ export function paintDemo<T, R extends StrokeRecord>(
   def: DrillDefinition<T, R>,
   state: DrawState<T, R>,
   live: Point[] = [],
-  strokeWidth = 2.5
+  { width = 2.5, pressure = true }: { width?: number; pressure?: boolean } = {}
 ): void {
   def.drawUnderlay?.(pen, state)
+  // Saved attempts carry pen pressure; demo strokes don't, so stay even.
+  const ink = { color: pen.palette.ink, width, pressure }
   for (const r of state.current) {
-    pen.polyline(r.stroke, { color: pen.palette.ink, width: strokeWidth })
+    pen.ink(r.stroke, ink)
   }
-  pen.polyline(live, { color: pen.palette.ink, width: strokeWidth })
+  pen.ink(live, ink)
   def.drawTarget(pen, state)
 }
 

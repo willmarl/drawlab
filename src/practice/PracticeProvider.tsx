@@ -11,6 +11,7 @@ import type { RoundResult } from "@/drill/useDrillTrainer"
 import { EXERCISES } from "@/exercises/registry"
 import type { ExerciseId } from "@/exercises/types"
 
+import { addAttempt, encodeStrokes } from "./archive"
 import { PracticeContext, type PracticeApi } from "./context"
 import {
   addPracticeSeconds,
@@ -170,12 +171,27 @@ export function PracticeProvider({
       const s = sessionRef.current
       const placement =
         s?.kind === "placement" && !s.done && s.blocks[s.index]?.id === id
+      const { attempt, ...result } = round
+      const t = Date.now()
       recordRound(id, {
-        t: Date.now(),
-        ...round,
+        t,
+        ...result,
         ...(placement ? { placement: true } : {}),
       })
       setLog(loadLog())
+      void addAttempt({
+        drill: id,
+        t,
+        score: result.best,
+        passed: result.passed,
+        elo: result.eloBefore,
+        width: attempt.width,
+        height: attempt.height,
+        target: attempt.target,
+        strokes: encodeStrokes(attempt.strokes),
+      }).catch(() => {
+        // no IndexedDB (private mode etc.): charts still work, replays don't
+      })
       update((cur) => (cur ? onRoundEnd(cur, id) : cur), SWITCH_DELAY_MS)
     },
     [update]
