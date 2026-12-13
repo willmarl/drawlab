@@ -1,5 +1,11 @@
 import {
+  RiAnticlockwise2Line,
+  RiClockwise2Line,
+  RiFlipHorizontalLine,
+} from "@remixicon/react"
+import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
@@ -13,13 +19,21 @@ import {
   type PointerKind,
 } from "@/components/exercise/BrushCursor"
 import { SmudgeFlash } from "@/components/exercise/SmudgeFlash"
+import { Button } from "@/components/ui/button"
 import type { Point } from "@/lib/line-geometry"
 import { cn } from "cn"
 
-import { canvasSurface, createPen, paintPaper, readPalette } from "./pen"
+import {
+  canvasSurface,
+  createPen,
+  paintGrid,
+  readPalette,
+  type InkPoint,
+} from "./pen"
 import { formatScoreParts } from "./format"
 import type { DrillDefinition, StrokeRecord } from "./types"
 import type { DrillTrainer } from "./useDrillTrainer"
+import { ROTATE_STEP, makeView, type TabletControls } from "./view"
 
 /** Re-render when the light/dark class on <html> flips. */
 function useThemeVersion(): number {
@@ -38,12 +52,15 @@ function useThemeVersion(): number {
 export function DrillCanvas<T, R extends StrokeRecord>({
   def,
   trainer,
+  tablet: tabletControls,
   className,
 }: {
   def: DrillDefinition<T, R>
   trainer: DrillTrainer<T, R>
+  tablet: TabletControls
   className?: string
 }) {
+  const { tablet, setTablet, rotateBy } = tabletControls
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [surface, setSurface] = useState({ width: 0, height: 0, dpr: 0 })
@@ -91,6 +108,19 @@ export function DrillCanvas<T, R extends StrokeRecord>({
     settings.showGuide && lastAttempt && attemptIdle && def.drawGuide
   )
 
+  // Drill space (targets, scoring) → screen, for the rotate/mirror view.
+  const view = useMemo(
+    () =>
+      makeView(
+        surface.width,
+        surface.height,
+        tablet.rotation,
+        tablet.mirror,
+        target ? def.anchors(target) : []
+      ),
+    [def, surface.width, surface.height, tablet.rotation, tablet.mirror, target]
+  )
+
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext("2d")
@@ -104,11 +134,27 @@ export function DrillCanvas<T, R extends StrokeRecord>({
     if (canvas.height !== Math.floor(height * dpr)) {
       canvas.height = Math.floor(height * dpr)
     }
+    const palette = readPalette()
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.fillStyle = palette.bg
+    ctx.fillRect(0, 0, width, height)
 
-    const pen = createPen(canvasSurface(ctx), readPalette(), width, height)
-    const { palette } = pen
-    paintPaper(ctx, palette, width, height)
+    // Everything from here is drawn in drill space, through the view.
+    const [a, b, c, d, e, f] = view.matrix
+    ctx.setTransform(dpr * a, dpr * b, dpr * c, dpr * d, dpr * e, dpr * f)
+    const seen = [
+      { x: 0, y: 0 },
+      { x: width, y: 0 },
+      { x: 0, y: height },
+      { x: width, y: height },
+    ].map(view.toDrill)
+    paintGrid(ctx, palette, {
+      x0: Math.min(...seen.map((p) => p.x)),
+      y0: Math.min(...seen.map((p) => p.y)),
+      x1: Math.max(...seen.map((p) => p.x)),
+      y1: Math.max(...seen.map((p) => p.y)),
+    })
+    const pen = createPen(canvasSurface(ctx), palette, width, height)
 
     if (!target) {
       return
@@ -121,16 +167,18 @@ export function DrillCanvas<T, R extends StrokeRecord>({
     shown.forEach((attempt, i) => {
       const latest = i === shown.length - 1 && attemptIdle && !guiding
       for (const r of attempt.strokes) {
-        pen.polyline(r.stroke, {
+        pen.ink(r.stroke, {
           color: latest ? palette.ink : palette.inkMuted,
           width: latest ? 2.5 : 1.5,
+          pressure: tablet.pressure,
         })
       }
     })
+    const ink = { color: palette.ink, width: 2.5, pressure: tablet.pressure }
     for (const r of current) {
-      pen.polyline(r.stroke, { color: palette.ink, width: 2.5 })
+      pen.ink(r.stroke, ink)
     }
-    pen.polyline(liveStroke, { color: palette.ink, width: 2.5 })
+    pen.ink(liveStroke, ink)
 
     if (guiding && lastAttempt) {
       def.drawGuide?.(pen, target, lastAttempt)
@@ -147,11 +195,21 @@ export function DrillCanvas<T, R extends StrokeRecord>({
     lastAttempt,
     attemptIdle,
     guiding,
+    view,
+    tablet.pressure,
   ])
 
   const toLocal = (event: ReactPointerEvent<HTMLCanvasElement>): Point => {
     const rect = event.currentTarget.getBoundingClientRect()
     return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  }
+
+  /** Screen point → drill space, with pen pressure when there is any. */
+  const toInk = (event: ReactPointerEvent<HTMLCanvasElement>): InkPoint => {
+    const p = view.toDrill(toLocal(event))
+    return event.pointerType === "pen" && event.pressure > 0
+      ? { ...p, p: event.pressure }
+      : p
   }
 
   const syncPointer = (event: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -203,12 +261,15 @@ export function DrillCanvas<T, R extends StrokeRecord>({
             return
           }
           syncPointer(event)
+          if (tablet.penOnly && event.pointerType !== "pen") {
+            return
+          }
           event.currentTarget.setPointerCapture(event.pointerId)
-          trainer.beginStroke(toLocal(event))
+          trainer.beginStroke(toInk(event))
         }}
         onPointerMove={(event) => {
           syncPointer(event)
-          trainer.extendStroke(toLocal(event))
+          trainer.extendStroke(toInk(event))
         }}
         onPointerUp={(event) => {
           syncPointer(event)
@@ -275,6 +336,51 @@ export function DrillCanvas<T, R extends StrokeRecord>({
       ) : null}
 
       <SmudgeFlash visible={trainer.smudgeNotice} />
+
+      <div className="absolute right-3 bottom-3 flex items-center gap-0.5 border border-border/70 bg-background/85 p-0.5 text-xs backdrop-blur-sm">
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          onClick={() => rotateBy(-ROTATE_STEP)}
+          aria-label="Rotate view left (4)"
+          title="Rotate view left (4)"
+        >
+          <RiAnticlockwise2Line />
+        </Button>
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          className="min-w-11 font-mono tabular-nums"
+          onClick={() => setTablet({ rotation: 0 })}
+          aria-label="Reset rotation (5)"
+          title="Reset rotation (5)"
+        >
+          {tablet.rotation}°
+        </Button>
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          onClick={() => rotateBy(ROTATE_STEP)}
+          aria-label="Rotate view right (6)"
+          title="Rotate view right (6)"
+        >
+          <RiClockwise2Line />
+        </Button>
+        <Button
+          type="button"
+          size="icon-xs"
+          variant={tablet.mirror ? "secondary" : "ghost"}
+          onClick={() => setTablet({ mirror: !tablet.mirror })}
+          aria-pressed={tablet.mirror}
+          aria-label="Mirror view (M)"
+          title="Mirror view (M)"
+        >
+          <RiFlipHorizontalLine />
+        </Button>
+      </div>
 
       {!target ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">

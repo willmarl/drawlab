@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { AppShell } from "@/app/AppShell"
 import type { ExerciseId, ExerciseMeta } from "@/exercises/types"
@@ -10,6 +10,7 @@ import { DrillSidebarPanel } from "./DrillSidebarPanel"
 import type { DrillDefinition, StrokeRecord } from "./types"
 import { isDemoUnseen, markDemoSeen } from "./storage"
 import { useDrillTrainer } from "./useDrillTrainer"
+import { ROTATE_STEP, useTabletSettings } from "./view"
 
 export type ExerciseProps = {
   activeId: ExerciseId
@@ -42,6 +43,42 @@ export function DrillExercise<T, R extends StrokeRecord>({
   }
   const showExample = () => setDemo(true)
 
+  // Krita-style keys, so tablet pad buttons can be mapped to them.
+  const tablet = useTabletSettings()
+  const { rotateBy, setTablet } = tablet
+  const mirror = tablet.tablet.mirror
+  const { newTarget } = trainer
+  useEffect(() => {
+    if (demoOpen) {
+      return
+    }
+    const onKey = (event: KeyboardEvent) => {
+      const el = event.target as HTMLElement | null
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        el?.closest("input, textarea, select, [contenteditable='true']")
+      ) {
+        return
+      }
+      const actions: Record<string, () => void> = {
+        "4": () => rotateBy(-ROTATE_STEP),
+        "6": () => rotateBy(ROTATE_STEP),
+        "5": () => setTablet({ rotation: 0 }),
+        m: () => setTablet({ mirror: !mirror }),
+        n: newTarget,
+      }
+      const action = actions[event.key.toLowerCase()]
+      if (action) {
+        event.preventDefault()
+        action()
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [demoOpen, rotateBy, setTablet, mirror, newTarget])
+
   const delta = lastEloDelta
     ? lastEloDelta > 0
       ? ` (+${lastEloDelta})`
@@ -67,12 +104,14 @@ export function DrillExercise<T, R extends StrokeRecord>({
           drawaboxUrl={meta.drawaboxUrl}
           onShowExample={showExample}
           inPlacement={inPlacement}
+          tablet={tablet}
         />
       }
     >
       <DrillCanvas
         def={def}
         trainer={trainer}
+        tablet={tablet}
         className="border-0 md:m-3 md:rounded-none md:border md:border-border"
       />
       <DrillDemoDialog

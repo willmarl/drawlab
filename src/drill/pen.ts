@@ -63,6 +63,9 @@ export type Surface = {
   text: (text: string, p: Point, color: string) => void
 }
 
+/** A stroke point; `p` is pen pressure (0–1) when the pen reported it. */
+export type InkPoint = Point & { p?: number }
+
 /** Small drawing helper so drills describe what to draw, not how. */
 export type Pen = {
   palette: Palette
@@ -70,6 +73,11 @@ export type Pen = {
   height: number
   polyline: (points: Point[], opts?: LineOpts) => void
   segment: (a: Point, b: Point, opts?: LineOpts) => void
+  /** A drawn stroke; with `pressure`, its width follows pen pressure. */
+  ink: (
+    points: InkPoint[],
+    opts: { color: string; width: number; pressure?: boolean }
+  ) => void
   /** Target dot: filled marks the start, hollow the rest. */
   dot: (
     p: Point,
@@ -118,6 +126,19 @@ export function createPen(
     height,
     polyline,
     segment: (a, b, opts) => polyline([a, b], opts),
+    ink: (points, { color, width, pressure }) => {
+      if (!pressure || points.every((q) => q.p === undefined)) {
+        polyline(points, { color, width })
+        return
+      }
+      // One short segment per step, each as thick as the pressure there.
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1]!
+        const b = points[i]!
+        const pr = ((a.p ?? 0.5) + (b.p ?? 0.5)) / 2
+        polyline([a, b], { color, width: width * (0.3 + 1.4 * pr) })
+      }
+    },
     dot: (p, opts = {}) => {
       const r = (opts.radius ?? 7) * dotScale
       if (opts.filled) {
@@ -191,16 +212,28 @@ export function paintPaper(
 ): void {
   ctx.fillStyle = palette.bg
   ctx.fillRect(0, 0, width, height)
+  paintGrid(ctx, palette, { x0: 0, y0: 0, x1: width, y1: height })
+}
+
+/**
+ * Grid lines every GRID_STEP over a box, in whatever space the context is in
+ * (a rotated view passes the drill-space box that covers the screen).
+ */
+export function paintGrid(
+  ctx: CanvasRenderingContext2D,
+  palette: Palette,
+  { x0, y0, x1, y1 }: { x0: number; y0: number; x1: number; y1: number }
+): void {
   ctx.strokeStyle = palette.grid
   ctx.lineWidth = 1
   ctx.beginPath()
-  for (let x = GRID_STEP; x < width; x += GRID_STEP) {
-    ctx.moveTo(x, 0)
-    ctx.lineTo(x, height)
+  for (let x = Math.ceil(x0 / GRID_STEP) * GRID_STEP; x < x1; x += GRID_STEP) {
+    ctx.moveTo(x, y0)
+    ctx.lineTo(x, y1)
   }
-  for (let y = GRID_STEP; y < height; y += GRID_STEP) {
-    ctx.moveTo(0, y)
-    ctx.lineTo(width, y)
+  for (let y = Math.ceil(y0 / GRID_STEP) * GRID_STEP; y < y1; y += GRID_STEP) {
+    ctx.moveTo(x0, y)
+    ctx.lineTo(x1, y)
   }
   ctx.stroke()
 }

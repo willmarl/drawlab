@@ -288,9 +288,10 @@ function perspectiveDrill(
       }
     },
     drawTarget: (pen, { target: scene }) => {
+      // Past both edges, so it still crosses the screen in a rotated view.
       pen.segment(
-        { x: 0, y: scene.horizonY },
-        { x: pen.width, y: scene.horizonY },
+        { x: -pen.width, y: scene.horizonY },
+        { x: pen.width * 2, y: scene.horizonY },
         { color: pen.palette.label, width: 1 }
       )
       for (const [a, b] of scene.given) {

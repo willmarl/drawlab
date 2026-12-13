@@ -1,6 +1,7 @@
 import { RiPlayCircleLine } from "@remixicon/react"
 import type { ReactNode } from "react"
 
+import { TabletControls } from "@/components/exercise/TabletControls"
 import { TrainingControls, pct } from "@/components/exercise/TrainingControls"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -8,6 +9,7 @@ import { Separator } from "@/components/ui/separator"
 import { formatScoreParts } from "./format"
 import type { DrillDefinition, StrokeRecord } from "./types"
 import type { DrillTrainer } from "./useDrillTrainer"
+import type { TabletControls as Tablet } from "./view"
 
 function formatDelta(delta: number | null): string {
   if (!delta) {
@@ -32,6 +34,7 @@ export function DrillSidebarPanel<T, R extends StrokeRecord>({
   drawaboxUrl,
   onShowExample,
   inPlacement = false,
+  tablet,
 }: {
   id: string
   def: DrillDefinition<T, R>
@@ -40,6 +43,7 @@ export function DrillSidebarPanel<T, R extends StrokeRecord>({
   onShowExample: () => void
   /** Placement test runs on fixed rules: hide the knobs. */
   inPlacement?: boolean
+  tablet: Tablet
 }) {
   const { settings, lastScore, lastChange } = trainer
   return (
@@ -120,6 +124,10 @@ export function DrillSidebarPanel<T, R extends StrokeRecord>({
           idPrefix={id}
         />
       )}
+
+      <Separator />
+
+      <TabletControls tablet={tablet} />
 
       <div className="mt-auto space-y-2 pt-4 text-[11px] leading-relaxed text-muted-foreground">
         <p>
